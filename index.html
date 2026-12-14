@@ -1,0 +1,1665 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NgeGas Lab</title>
+<meta name="description" content="Website simulasi gas ideal dan hukum Boyle">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎈</text></svg>">
+<link rel="stylesheet" href="fonts/fonts.css">
+<meta name="theme-color" content="#86f0ee">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+/* ===== Dasar ===== */
+:root{--navy:#3b2f8f;--navy2:#294378;--ungu:#6f4fe8;--kuning:#efff12;--kuning2:#f7ff00;--teks:#1d1b3a;--benar:#2a9d4a;--salah:#d64545}
+*{box-sizing:border-box;margin:0;padding:0}
+body{position:relative;font-family:Mali,system-ui,sans-serif;font-weight:500;color:var(--teks);line-height:1.55;min-height:100vh;background:#86f0ee}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#86f0ee url(img/bg-landing.webp) top center/cover}
+.bg.m{position:absolute;background:#86f0ee url(img/bg-materi.webp) top center/100% auto repeat}
+h1,h2,h3{font-family:Jua,Mali,sans-serif;font-weight:400;color:var(--navy);line-height:1.25}
+h2{font-size:clamp(24px,4vw,32px);text-align:center;margin:30px 0 14px}
+h3{font-size:21px;margin-bottom:8px}
+:focus-visible{outline:3px solid var(--ungu);outline-offset:3px;border-radius:8px}
+.btn:focus-visible,.mulai:focus-visible,.navy:focus-visible,.ungu-btn:focus-visible,.opt:focus-visible,.tabs button:focus-visible{border-radius:30px}
+@keyframes naik{to{transform:translateY(-22px)}}
+@keyframes muncul{from{opacity:0;transform:translateY(10px)}}
+@keyframes pop{40%{transform:scale(1.025)}}
+@keyframes jatuh{to{transform:translateY(110vh) rotate(360deg)}}
+
+/* ===== Navigasi ===== */
+nav{position:sticky;top:10px;z-index:9;margin:10px auto;width:min(999px,calc(100% - 24px));min-height:52px;background:#fff;border-radius:40px;box-shadow:0 5px 14px #0003;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 14px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{white-space:nowrap;text-decoration:none;color:var(--teks);padding:5px 14px;border-radius:20px;font-size:14px}
+nav a.on{background:var(--kuning2);font-weight:700}
+/* panah ‹ › menempel di tepi, muncul hanya kalau masih ada menu di sisi itu (kelas .ki/.ka dari JS) */
+nav:before,nav:after{position:sticky;z-index:2;flex:none;align-self:stretch;width:38px;display:grid;place-items:center;font:700 24px/1 Mali,sans-serif;color:var(--ungu);pointer-events:none;visibility:hidden}
+nav:before{content:"‹";left:-14px;margin:-8px -38px -8px -14px;padding-left:6px;background:linear-gradient(270deg,#fff0,#fff 40%)}
+nav:after{content:"›";right:-14px;margin:-8px -14px -8px -38px;padding-right:6px;background:linear-gradient(90deg,#fff0,#fff 40%)}
+nav.ki:before,nav.ka:after{visibility:visible}
+
+/* ===== Halaman ===== */
+main{width:100%;padding:0 0 60px}
+.page{display:none}.page.on{display:block;animation:muncul .35s}
+.page:not(.full){width:min(1040px,calc(100% - 32px));margin:0 auto;padding-top:16px;position:relative}
+/* halaman "full" = tata letak absolut mengikuti koordinat Figma (1280px), diskala dengan --z */
+.stage{position:relative;width:1280px;height:calc((var(--sh) - 120)*1px);margin:0 auto;zoom:var(--z)}
+.stage>*{position:absolute;left:calc(var(--x)*1px);top:calc((var(--y) - 120)*1px);width:calc(var(--w)*1px);min-height:calc(var(--h,0)*1px)}
+.stage>img{height:auto;max-width:none}.stage>.mob{display:none}
+.stage canvas{background:#f3fafc}
+.stage>.label{z-index:1}
+.stage>.gembok{text-align:center;font-weight:700;color:var(--navy);font-size:16px}
+#materi:not(.buka) .kunci{display:none!important}
+
+/* ===== Komponen umum ===== */
+.card{background:#fff;border:3px solid var(--kuning);border-radius:22px;padding:20px;box-shadow:0 8px 20px #0002;margin:14px 0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
+.grid>.card{margin:0}
+.btn{font:600 15px Mali,sans-serif;cursor:pointer;border:2px solid var(--ungu);background:var(--ungu);color:#fff;border-radius:30px;padding:8px 20px;text-decoration:none;display:inline-block}
+.btn.alt{background:#fff;color:var(--navy)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.center{text-align:center;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--ungu);color:#fff;font-weight:600}
+th,td{padding:8px;border:1px solid #d8d2f5;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+.tag{background:var(--kuning);border-radius:20px;padding:2px 12px;font-weight:700;display:inline-block}
+.rumus{font:400 34px Jua,sans-serif;text-align:center;color:var(--navy);background:var(--kuning);border-radius:16px;padding:10px;margin:10px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.tabs button{font:600 14px Mali,sans-serif;border:2px solid #fff;background:#e4fbff;border-radius:20px;padding:6px 14px;cursor:pointer;color:var(--teks)}
+.tabs button.on{background:var(--kuning)}
+.tabs button.kunci{opacity:.5;cursor:not-allowed}.tabs button.kunci:before{content:"🔒 ";font-size:.85em}
+.step{display:none}.step.on{display:block}
+canvas{width:100%;height:auto;display:block;background:#f3fafc;border-radius:14px}
+.opt{display:block;width:100%;text-align:left;font:500 15px Mali,sans-serif;background:#fff;border:2px solid #9db4ff;border-radius:30px;padding:9px 16px;margin-top:10px;cursor:pointer;color:var(--teks)}
+.opt.on{background:#e8e2ff;border-color:var(--ungu)}
+.opt.ok{background:#d6ffd9;border-color:var(--benar)}
+.opt.no{background:#ffe0e0;border-color:var(--salah)}
+.opt.ok,.fbox{animation:pop .4s}
+.angka{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.angka div{background:var(--kuning);border-radius:14px;padding:10px;font-size:13px}
+.angka b{display:block;font:400 30px Jua,sans-serif}
+.angka .lebar{grid-column:1/-1}
+input[type=range]{width:100%;accent-color:var(--ungu);margin-top:10px}
+textarea{width:100%;font:500 14px Mali,sans-serif;border:2px solid #cfc8f5;border-radius:12px;padding:8px;min-height:66px;margin-top:6px;resize:vertical}
+.tanya{background:var(--kuning);border-radius:16px;padding:12px;font-weight:600;font-size:14px}
+.fb{font-size:13px;margin-top:6px;font-weight:600}
+.contoh{display:block;margin-top:4px;font-weight:500;color:var(--navy)}
+svg text{font-family:Mali,sans-serif;font-size:11px;fill:#444}
+.pesta{position:fixed;top:-30px;z-index:20;border-radius:50%;pointer-events:none;animation:jatuh linear forwards}
+
+/* ===== Gaya hasil Figma (halaman full) ===== */
+.m1{background:url(img/maskot-1.webp) center/contain no-repeat;aspect-ratio:270/232}
+.m2{background:url(img/maskot-2.webp) center/contain no-repeat;aspect-ratio:260/199}
+.m1.deco,.m2.deco{animation:naik 4s ease-in-out infinite alternate}
+.pojok{position:absolute;right:0;top:0;width:130px;animation:naik 4s ease-in-out infinite alternate}
+.bub{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 38%,#fff 30%,#d5f8ff 55%,var(--kuning));animation:naik 6s ease-in-out infinite alternate}
+.ttl{margin:0;font:400 calc(var(--fs)*1px)/1.3 Jua,Mali,sans-serif;color:var(--navy);text-align:center}
+.ttl.big{font-family:Mali,sans-serif;font-weight:700;white-space:nowrap}
+.ttl.skrip{font-family:'Lobster Two',Jua,cursive;font-weight:700;font-style:italic}
+.sub{color:var(--navy);font-size:28px;text-align:center;white-space:nowrap;border-bottom:3px solid var(--navy)}
+.kecil{text-align:center;font-size:14px}.kecil b{color:var(--ungu)}
+.mulai,.navy,.ungu-btn{display:block;text-align:center;text-decoration:none;border-radius:40px;font-weight:700}
+.mulai{background:#fff;color:var(--navy2);font-size:30px;line-height:59px;box-shadow:0 7px 16px #0004}
+.navy{background:var(--navy2);color:#fff;padding:7px 14px;font-size:17px;box-shadow:0 4px 10px #0003}
+.ungu-btn{display:inline-block;background:var(--ungu);color:#fff;padding:4px 18px;margin-left:10px;font-size:16px}
+.kotak{background:#fff;border:4px solid var(--kuning2);border-radius:26px;padding:22px 30px;box-shadow:0 8px 18px #0003}
+.kotak.rapat{padding:10px}
+.tuj{padding:28px 18px;font-size:15.4px;text-align:justify}.tuj ol{padding-left:18px}.tuj li{margin-bottom:14px}
+.lembut{background:radial-gradient(circle,#fff 55%,#cfeaff);border-radius:24px;padding:14px 26px;box-shadow:0 8px 18px #0003}
+.pita{background:var(--ungu);color:#fff;border:3px solid #fff;border-radius:30px;padding:6px 14px;box-shadow:0 5px 12px #0003;font-size:17px}
+.pita.tengah{display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 28px}
+/* pemisah antarbagian di Materi: garis + titik di atas setiap judul bagian */
+
+#materi .stage>h2.bagian::before{content:"";position:absolute;left:50%;top:-34px;translate:-50% 0;width:min(560px,86%);height:18px;pointer-events:none;
+ background:radial-gradient(circle,var(--kuning) 0 6px,#fff 6px 8px,transparent 9px) center/18px 18px no-repeat,radial-gradient(circle,var(--ungu) 0 3px,transparent 4px) calc(50% - 34px) 50%/8px 8px no-repeat,radial-gradient(circle,var(--ungu) 0 3px,transparent 4px) calc(50% + 34px) 50%/8px 8px no-repeat,linear-gradient(90deg,transparent,var(--ungu) 22%,var(--ungu) 42%,transparent 44% 56%,var(--ungu) 58%,var(--ungu) 78%,transparent) center/100% 3px no-repeat}
+.nomor{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--ungu);margin-right:8px}
+.tengah{text-align:center}.f15{font-size:15.4px}.f17{font-size:16.8px}.f18{font-size:18.4px}
+.tabel table{font-size:16px;text-align:center}.tabel th,.tabel td{text-align:center;border:0;padding:5px}.tabel th{border:5px solid #fff;border-radius:16px}
+.cap{font-size:12px}
+.tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.ket{display:flex;justify-content:space-around}
+.label{background:var(--kuning2);border-radius:30px;text-align:center;font:400 19px Jua,sans-serif;color:var(--navy);padding:12px}
+.say{background:#fff;border:2px solid var(--ungu);border-radius:50%;padding:10px 20px;text-align:center;font-size:14px}
+.boyle{font-size:15.5px}.boyle .rumus{display:table;margin:8px 0;padding:4px 26px;font-size:24px;border-radius:30px}
+.suhu{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.stage .suhu input{margin:0}
+.suhu span{white-space:nowrap}
+#suhuKet{font-size:12px;text-align:center;color:var(--ungu);min-height:19px}
+/* tebak dulu di Materi */
+.tebak{display:flex;flex-direction:column;gap:6px;align-items:center}.tebak>div{display:flex;gap:10px;justify-content:center;width:100%}
+.tebak button{flex:1;font:600 14px Mali,sans-serif;color:var(--teks);background:#fff;border:2px solid #9db4ff;border-radius:18px;padding:8px 12px;cursor:pointer}
+.tebak button.ok{background:#d6ffd9;border-color:var(--benar)}.tebak button.no{background:#ffe0e0;border-color:var(--salah)}
+.tebak p{font-size:14px;font-weight:700;color:var(--navy);min-height:22px;text-align:center}
+/* prosedur: kotak langkah + panah */
+.langkah{display:flex;align-items:center;justify-content:center;text-align:center;background:#fff;border:3px solid var(--kuning);border-radius:20px;padding:12px 16px;font-size:16px;line-height:1.5;box-shadow:0 6px 14px #0002}
+.stage>.panah{display:block;background:linear-gradient(var(--ungu),var(--ungu)) center/100% 3px no-repeat}
+.panah:after{content:"";position:absolute;border:7px solid transparent}
+.panah.ka:after{right:-8px;top:-2px;border-left:11px solid var(--ungu);border-right:0}
+.panah.ki:after{left:-8px;top:-2px;border-right:11px solid var(--ungu);border-left:0}
+.stage>.panah.bw{background-size:3px 100%}
+.panah.bw:after{bottom:-8px;left:-2px;border-top:11px solid var(--ungu);border-bottom:0}
+/* rangkuman: tabel teks */
+.ringkas{padding:16px 26px}.ringkas table{border-collapse:separate;border-spacing:0 16px;font-size:15px;line-height:1.45}
+.ringkas th,.ringkas td{border:0;padding:0 10px;vertical-align:middle;background:none;color:var(--teks)}
+.ringkas th{width:200px;padding-left:0}.ringkas .tag{display:block;text-align:center;padding:9px 12px;border-radius:30px;background:var(--kuning2);box-shadow:0 0 0 3px #fff,0 4px 10px #0003}
+.ulang{background:none;border:0;font:600 13px Mali,sans-serif;color:var(--navy);text-decoration:underline;cursor:pointer}
+
+/* ===== Simulasi ===== */
+#simulasi.page{width:min(1113px,calc(100% - 32px));padding-top:28px}
+#simulasi>h2{margin:0 0 8px}
+#simulasi>p{max-width:640px;margin:0 auto;text-align:center;line-height:1.7}
+#simulasi .tabs{justify-content:flex-start;gap:12px;margin:44px 0 28px}
+#simulasi .tabs button{padding:9px 18px;line-height:1.4}
+#simulasi .step .grid{gap:32px}
+#simulasi .step>.grid>.card{padding:28px 32px}
+#simulasi h3{margin-bottom:16px}
+#simulasi .opt{margin-top:14px;padding:11px 18px}
+#simulasi .center{margin-top:22px}
+#simulasi .row{gap:12px;margin-top:16px}
+#tabs{scroll-margin-top:90px}
+#status{color:var(--navy);min-height:20px;margin-top:10px}
+@media(min-width:900px){#tabs+.step>.grid{grid-template-columns:727fr 352fr;align-items:stretch}}
+@media(min-width:760px) and (max-width:1099px){#simulasi .tabs{gap:6px}#simulasi .tabs button{padding:7px 10px;font-size:13px}}
+
+/* ===== Latihan soal ===== */
+#latihan .pilih{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+#latihan .hd{text-align:center}
+#latihan .lbl{display:inline-block;background:var(--kuning);border-radius:20px;padding:4px 16px;font-weight:700}
+#latihan .q{font-size:20px;font-weight:700}
+#latihan .opts{display:grid;gap:10px;margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+#latihan .opt{margin:0;border-radius:16px}#latihan .opt:disabled{cursor:default;color:var(--teks)}
+details.ex{padding:14px 20px}details.ex summary{cursor:pointer;font-weight:700;color:var(--navy)}details.ex p,details.ex ol{margin-top:8px}details.ex ol{padding-left:22px}
+.ans{background:#eeeaff;border-radius:12px;padding:10px 14px;margin-top:10px}
+.meta{display:flex;justify-content:space-between;font-weight:700}
+.bar{height:10px;background:#e8e2ff;border-radius:9px;overflow:hidden;margin:8px 0 14px}.bar i{display:block;height:100%;background:var(--ungu)}
+.fbox{border-radius:16px;padding:16px;margin-top:14px;background:#d6ffd9}.fbox.no{background:#ffe0e0}.fbox p{margin-top:6px}
+.each{list-style:none;margin-top:10px;display:grid;gap:8px;font-size:14px}.each li{background:#fffc;border-radius:10px;padding:8px 12px}.each li.key{outline:2px solid var(--benar)}
+.res{text-align:center}.res .big{font:400 72px Jua,sans-serif;color:var(--navy)}.res .angka{grid-template-columns:repeat(3,1fr);margin:12px 0}
+
+/* ===== Mobile (< 760px): halaman full jadi satu kolom ===== */
+@media(max-width:759px){
+.stage{width:auto;height:auto;zoom:1;display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:24px 16px 0}
+.stage>*{position:static;width:auto;min-height:0}.stage>.deco,.stage>.desk{display:none}.stage>.mob{display:block}
+.stage>.pita.tengah{display:block}.stage>img{width:100%;max-width:520px;align-self:center}
+.ttl{font-size:clamp(24px,7vw,34px)}.ttl.big{font-size:14vw}.ttl br{display:none}.sub{font-size:19px}.pojok{display:none}
+.stage>.panah{display:block;position:relative;left:auto;top:auto;width:10px;height:26px;align-self:center;background-size:3px 100%}
+.stage>.panah:after,.stage>.panah.ka:after,.stage>.panah.ki:after{content:"";position:absolute;left:-2px;right:auto;top:auto;bottom:-8px;border:7px solid transparent;border-top:11px solid var(--ungu);border-bottom:0}
+#simulasi .tabs{justify-content:center;gap:8px;margin:24px 0 18px}#simulasi .step>.grid>.card{padding:20px}
+.tebak>div{flex-direction:column}
+#materi .stage>h2.bagian{position:relative;margin-top:46px}#materi .stage>h2.bagian::before{top:-38px}
+/* beranda HP: lebih ringkas, maskot dan gelembung tetap tampil */
+#home .stage{position:relative;min-height:calc(100svh - 90px);justify-content:flex-start;gap:10px;padding:clamp(96px,16svh,130px) 20px 150px;overflow:hidden}
+#home .ttl.big{font-size:min(13vw,60px)}#home .sub{align-self:center;font-size:16px;padding:0 6px 4px}#home .kecil{font-size:15px}
+#home .napas{align-self:center;width:200px;margin-top:6px}#home .mulai{font-size:24px;padding:10px 0}
+#home .stage>.deco.m1,#home .stage>.deco.m2,#home .stage>.deco.bub{display:block;position:absolute;pointer-events:none}#home .stage>.deco{z-index:0}#home .stage>:not(.deco){position:relative;z-index:1;inset:auto}
+#home .stage>.deco.m2{width:96px;right:12px;left:auto;top:80px}
+#home .stage>.deco.m1{width:128px;left:6px;top:auto;bottom:14px}
+#home .stage>.deco.bub:nth-of-type(n){width:22px;left:auto;top:auto}
+#home .stage>.deco.bub:nth-of-type(8){left:30px;top:40px;width:34px}#home .stage>.deco.bub:nth-of-type(9){left:140px;top:96px;width:16px}
+#home .stage>.deco.bub:nth-of-type(10){right:150px;top:30px}#home .stage>.deco.bub:nth-of-type(11){display:none}
+#home .stage>.deco.bub:nth-of-type(12){left:160px;bottom:40px}#home .stage>.deco.bub:nth-of-type(13){right:110px;bottom:30px;width:28px}#home .stage>.deco.bub:nth-of-type(14){display:none}
+.ringkas{padding:6px 18px 16px}.ringkas tr,.ringkas th,.ringkas td{display:block;width:auto;padding:0}.ringkas tr{margin-top:14px}.ringkas .tag{display:inline-block;padding:4px 14px;margin-bottom:4px}
+}
+/* ===== Interaksi: tombol timbul, pilihan, slider, maskot ===== */
+:root{--pantul:cubic-bezier(.34,1.56,.64,1)}
+@keyframes goyang{20%,60%{translate:-7px 0}40%,80%{translate:7px 0}}
+@keyframes napas{50%{scale:1.06}}
+@keyframes kilau{0%{background:var(--kuning);scale:1.12;box-shadow:0 0 0 6px #efff1266}100%{scale:1}}
+@keyframes sorot{from{background:var(--kuning)}}
+@keyframes titik-pop{from{transform:scale(0)}}
+@keyframes joget{25%{rotate:-9deg}75%{rotate:9deg}}
+@keyframes lompat{30%{translate:0 -34px;scale:1.05 .95}55%{translate:0 0;scale:1.08 .9}70%{scale:.97 1.03}}
+@keyframes pecah{40%{scale:1.35;opacity:.7}100%{scale:1.9;opacity:0}}
+@keyframes tumbuh{from{scale:0;opacity:0}}
+.goyang{animation:goyang .42s ease-in-out}
+/* tombol "timbul": bayangan tebal di bawah, naik saat hover, turun saat ditekan */
+.btn,.mulai,.navy,.ungu-btn{transition:transform .2s var(--pantul),box-shadow .2s ease,filter .2s;--tebal:4px;--bayang:#4a2fc0}
+.btn{box-shadow:0 var(--tebal) 0 var(--bayang)}
+.btn.alt{--bayang:#c9bff5}
+.mulai{--tebal:6px;--bayang:#b9c9f2;box-shadow:0 6px 0 var(--bayang),0 12px 22px #0003}
+.navy{--bayang:#14244a;box-shadow:0 4px 0 var(--bayang),0 8px 14px #0002}
+.ungu-btn{--tebal:3px;box-shadow:0 3px 0 var(--bayang)}
+.btn:hover,.mulai:hover,.navy:hover,.ungu-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.btn:hover{box-shadow:0 calc(var(--tebal) + 2px) 0 var(--bayang),0 10px 18px #6f4fe833}
+.mulai:hover{box-shadow:0 8px 0 var(--bayang),0 16px 26px #0003}
+.navy:hover{box-shadow:0 6px 0 var(--bayang),0 10px 18px #0003}
+.ungu-btn:hover{box-shadow:0 5px 0 var(--bayang)}
+.btn:active,.mulai:active,.navy:active,.ungu-btn:active{transform:translateY(var(--tebal));box-shadow:0 0 0 var(--bayang);transition-duration:.06s}
+.btn:disabled,.btn:disabled:hover,.btn:disabled:active{transform:none;filter:none;box-shadow:0 var(--tebal) 0 var(--bayang)}
+.panah-btn{display:inline-block;transition:transform .25s var(--pantul)}
+:hover>.panah-btn{transform:translateX(5px)}
+.napas{animation:napas 2.6s ease-in-out infinite}.napas:hover{animation-play-state:paused}
+/* tab tahap simulasi */
+.tabs button{transition:transform .2s var(--pantul),background .2s}
+.tabs button:not(.kunci):not(.on):hover{transform:translateY(-2px);background:#fff}
+.tabs button.baru{animation:kilau .9s var(--pantul) 2}
+/* pilihan jawaban */
+.opt,.tebak button{transition:transform .18s var(--pantul),border-color .2s,background .2s,box-shadow .2s}
+.opt:not(:disabled):hover,.tebak button:hover{border-color:var(--ungu);transform:translateY(-2px);box-shadow:0 5px 12px #6f4fe826}
+.opt:not(:disabled):active,.tebak button:active{transform:scale(.97);transition-duration:.06s}
+.opt.on{animation:pop .35s var(--pantul)}
+.pred.on:after,#latihan .opt.on:after{content:"✓";float:right;margin-left:8px;width:22px;height:22px;border-radius:50%;background:var(--ungu);color:#fff;font-size:13px;line-height:22px;text-align:center}
+.opt.no,.tebak button.no{animation:goyang .45s ease-in-out}
+.tebak button.ok{animation:pop .45s var(--pantul)}
+/* catat pengamatan */
+#data tr.baru td{animation:sorot 1.4s ease-out}
+#grafik circle.baru{transform-box:fill-box;transform-origin:center;animation:titik-pop .5s var(--pantul)}
+/* slider: track terisi ungu sesuai nilai (--isi dari JS), kenop besar */
+input[type=range]{-webkit-appearance:none;appearance:none;height:26px;background:none;cursor:pointer;--isi:50%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--ungu) var(--isi),#e1dbff var(--isi))}
+input[type=range]::-moz-range-track{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--ungu) var(--isi),#e1dbff var(--isi))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;background:#fff;border:5px solid var(--ungu);box-shadow:0 3px 8px #3b2f8f55;transition:transform .2s var(--pantul)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:5px solid var(--ungu);box-shadow:0 3px 8px #3b2f8f55;transition:transform .2s var(--pantul)}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.3)}
+input[type=range]:active::-moz-range-thumb{transform:scale(1.3)}
+/* maskot & gelembung */
+@media(hover:hover){.m1.deco:hover,.m2.deco:hover,.pojok:hover{animation:naik 4s ease-in-out infinite alternate,joget .7s ease-in-out}}
+.lompat{animation:naik 4s ease-in-out infinite alternate,lompat .7s var(--pantul)!important}
+.bub{cursor:pointer}.bub.pecah{animation:pecah .45s ease-out forwards;pointer-events:none}.bub.tumbuh{animation:naik 6s ease-in-out infinite alternate,tumbuh .6s var(--pantul)}
+/* nav: pil kuning yang bergeser ke menu aktif */
+nav a{position:relative;z-index:1;transition:background .2s}
+nav a:not(.on):hover{background:#f1edff}
+nav.ada-pil a.on{background:none}
+.nav-pil{position:absolute;z-index:0;border-radius:20px;background:var(--kuning2);opacity:0;pointer-events:none;transition:left .4s var(--pantul),width .4s var(--pantul),opacity .2s}
+nav.ada-pil .nav-pil{opacity:1}
+#latihan .maskot-kuis{width:110px;top:6px}
+
+/* ===== Fitur belajar: grafik, tantangan, isian, kamus, saran, toast, suara ===== */
+.toggle{display:inline-flex;background:#eeeaff;border-radius:30px;padding:4px;gap:4px;margin-bottom:8px}
+.toggle button{font:600 13px Mali,sans-serif;border:0;background:none;color:var(--navy);padding:6px 14px;border-radius:24px;cursor:pointer;transition:background .2s,transform .2s var(--pantul)}
+.toggle button.on{background:#fff;box-shadow:0 2px 6px #3b2f8f33}.toggle button:not(.on):hover{transform:translateY(-1px)}
+.tantangan{margin-top:18px;background:#f4f1ff;border:2px dashed #b9aaf5;border-radius:18px;padding:14px 16px}
+.isian{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.isian input{width:110px;font:600 16px Mali,sans-serif;border:2px solid #cfc8f5;border-radius:12px;padding:6px 10px;color:var(--teks);background:#fff}
+.isian input:focus{border-color:var(--ungu);outline:none;box-shadow:0 0 0 3px #6f4fe833}
+#hitung .q{font-size:17px;font-weight:600;margin-top:8px}
+button.navy{width:100%;border:0;font:700 17px Mali,sans-serif;cursor:pointer}
+.istilah{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:help;border-bottom:2px dotted currentColor;line-height:inherit;text-align:inherit}
+.istilah:hover{background:#efff1255;border-radius:4px}
+.pop-istilah{position:absolute;z-index:40;background:#fff;border:3px solid var(--ungu);border-radius:16px;padding:12px 14px;box-shadow:0 10px 24px #3b2f8f40;font-size:14px;line-height:1.5;color:var(--teks);animation:pop .25s var(--pantul)}
+.pop-istilah b{color:var(--navy);text-transform:capitalize}.pop-istilah p{margin-top:4px}
+.saran{position:absolute;right:140px;top:24px;z-index:6;max-width:270px;background:#fff;border:3px solid var(--ungu);border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:14px;font-weight:600;color:var(--navy);box-shadow:0 8px 18px #3b2f8f33;opacity:0;translate:0 8px;scale:.92;transform-origin:100% 100%;pointer-events:none;transition:opacity .3s,translate .35s var(--pantul),scale .35s var(--pantul)}
+.saran.tampil{opacity:1;translate:0 0;scale:1}
+.toast{position:fixed;left:50%;top:76px;z-index:50;translate:-50% -20px;opacity:0;background:var(--navy);color:#fff;padding:10px 20px;border-radius:30px;font-weight:600;box-shadow:0 10px 24px #0004;pointer-events:none;transition:opacity .3s,translate .4s var(--pantul);max-width:calc(100% - 32px);text-align:center}
+.toast.tampil{opacity:1;translate:-50% 0}.toast b{color:var(--kuning)}
+.suara{position:fixed;right:16px;bottom:16px;z-index:15;width:48px;height:48px;border-radius:50%;border:3px solid #fff;background:var(--ungu);font-size:22px;cursor:pointer;box-shadow:0 4px 0 #4a2fc0,0 8px 16px #0003;transition:transform .2s var(--pantul),box-shadow .2s}
+.m1.deco,.m2.deco,.pojok{cursor:pointer}
+.panel-suara[hidden],.tanya-suara[hidden]{display:none}
+/* ===== Paket "wah": tiup mikrofon, ikuti molekul, balon, pesta, unduh ===== */
+.tiup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-weight:600;color:var(--navy)}.tiup[hidden]{display:none}
+.meter{flex:1 1 140px;height:14px;border-radius:8px;background:#eeeaff;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9db4ff,var(--ungu));border-radius:8px;transition:width .08s}.meter i.kuat{background:linear-gradient(90deg,var(--ungu),#ff7a00)}
+#ikutMsg{margin-top:8px}
+.unduh{justify-content:center}.unduh .btn{font-size:14px;padding:8px 14px}
+#minigame [hidden]{display:none!important}
+.hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:18px;margin-top:20px}
+.kartu-game{display:grid;justify-items:center;gap:6px;text-align:center;font:inherit;color:var(--teks);background:#fff;border:3px solid var(--kuning2);border-radius:24px;padding:22px 16px 18px;cursor:pointer;
+ box-shadow:0 6px 0 #c9b800,0 12px 24px #3b2f8f22;transition:transform .25s var(--pantul),box-shadow .25s}
+.kartu-game:hover{transform:translateY(-5px) rotate(-1deg);box-shadow:0 11px 0 #c9b800,0 18px 30px #3b2f8f33}.kartu-game:active{transform:translateY(4px);box-shadow:0 2px 0 #c9b800}
+.kartu-game .ikon{font-size:54px;line-height:1.1;transition:transform .3s var(--pantul)}.kartu-game:hover .ikon{transform:scale(1.18) rotate(8deg)}
+.kartu-game b{font:400 22px Jua,sans-serif;color:var(--navy)}.kartu-game small{font-size:13px;color:#555;line-height:1.4}
+.skor-game{margin-top:6px;font-size:13px;font-weight:700;color:var(--ungu);background:#f4f1ff;border-radius:20px;padding:4px 12px}
+.game{margin-top:20px}.kembali{margin-bottom:6px}
+.kanvas-game{display:block;width:100%;max-width:640px;height:auto;margin:14px auto 12px;border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+.angka3{grid-template-columns:repeat(3,1fr)}.angka4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:600px){.angka4{grid-template-columns:repeat(2,1fr)}.angka3 b{font-size:20px}}
+.tengah-row{justify-content:center}
+#pBuka,#oTekan,#nTarik{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+kbd{font:600 13px Mali,sans-serif;background:#f4f1ff;border:1px solid #cfc8f5;border-bottom-width:3px;border-radius:6px;padding:0 6px}
+.ajak-rangkuman{max-width:820px;margin:0 auto 60px!important}@media(max-width:759px){.ajak-rangkuman{margin:24px 16px 40px!important}}
+.ajak-game{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:24px;background:linear-gradient(120deg,#fffde0,#f4f1ff)}.ajak-game>span{font-size:44px}.ajak-game p{flex:1 1 220px}
+#balon{margin-top:20px}
+.balon-wrap{display:grid;grid-template-columns:minmax(0,360px) 1fr;gap:18px;align-items:center;margin-top:12px}
+#kanvasBalon{width:100%;height:auto;aspect-ratio:360/300;border-radius:18px;background:#f6fcff}
+.balon-panel .angka{grid-template-columns:repeat(2,1fr)}
+#bSedot,#bTambah{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media(max-width:700px){.balon-wrap{grid-template-columns:1fr}}
+.pesta-maskot .m1,.pesta-maskot .m2{animation:joget .45s ease-in-out infinite!important}
+.pesta-maskot #bg{animation:pelangi 2s linear infinite}
+@keyframes pelangi{to{filter:hue-rotate(360deg)}}
+.panel-suara{position:fixed;right:16px;bottom:76px;z-index:16;width:min(290px,calc(100% - 32px));background:#fff;border:3px solid var(--ungu);border-radius:20px;padding:14px 16px;box-shadow:0 12px 30px #3b2f8f4d;display:grid;gap:8px;animation:pop .25s var(--pantul);transform-origin:100% 100%}
+.panel-suara h3{font-size:18px;margin-bottom:2px}
+.judul-suara{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tutup-kecil{width:32px;height:32px;font-size:15px;line-height:1;transition:transform .2s var(--pantul),background .2s}.tutup-kecil:hover{transform:rotate(90deg);background:#e1dbff}
+.tutup-tanya{position:absolute;top:10px;right:10px}.tanya-suara>div{padding-right:28px}
+.panel-suara input[type=range]{margin:0 0 4px 50px;width:calc(100% - 50px)}.panel-suara input[type=range]:disabled{opacity:.35}
+.saklar{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;color:var(--teks)}
+.saklar input{position:absolute;opacity:0;width:1px;height:1px}
+.saklar i{flex:none;width:40px;height:22px;border-radius:12px;background:#d5d3e0;position:relative;transition:background .2s}
+.saklar i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .25s var(--pantul)}
+.saklar input:checked+i{background:var(--ungu)}.saklar input:checked+i:after{transform:translateX(18px)}
+.saklar input:focus-visible+i{outline:3px solid var(--kuning2);outline-offset:2px}
+.ket-suara{font-size:12px;color:#666;line-height:1.45}
+.tanya-suara{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:55;width:min(470px,calc(100% - 24px));display:flex;gap:12px;align-items:center;background:#fff;border:3px solid var(--ungu);border-radius:22px;padding:14px 16px;box-shadow:0 16px 40px #3b2f8f59;animation:muncul .35s var(--pantul)}
+.tanya-suara .m1{flex:none;width:76px;animation:naik 2s ease-in-out infinite alternate}
+.tanya-suara b{font-size:18px;color:var(--navy)}.tanya-suara p{font-size:14px;margin:2px 0 8px}.tanya-suara small{display:block;font-size:11px;color:#777;margin-top:6px}
+.tanya-suara .row{gap:8px;flex-wrap:wrap}.tanya-suara .btn{font-size:14px;padding:8px 14px}
+@media(max-width:820px){.tanya-suara{bottom:80px}}
+@media(max-width:420px){.tanya-suara .m1{display:none}}
+.suara:hover{transform:translateY(-2px)}.suara:active{transform:translateY(4px);box-shadow:0 0 0 #4a2fc0}
+
+/* ===== Laporan & sertifikat ===== */
+body.ada-laporan{overflow:hidden}
+.laporan{position:fixed;inset:0;z-index:60;background:#1d1b3acc;overflow:auto;padding:24px 12px}
+.lembar{position:relative;background:#fff;max-width:860px;margin:0 auto;border-radius:24px;padding:22px 28px 26px;box-shadow:0 20px 50px #0006;animation:muncul .3s}
+.laporan-atas{display:flex;justify-content:space-between;align-items:center;gap:10px}.laporan-atas .tabs{margin:0;justify-content:flex-start}
+.tutup{width:40px;height:40px;border-radius:50%;border:0;background:#eeeaff;color:var(--navy);font-size:18px;cursor:pointer;flex:none}.tutup:hover{background:#e1dbff}
+.identitas{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 6px;padding:12px;background:#f4f1ff;border-radius:16px}
+.identitas label{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy);flex:1 1 220px}
+.identitas input{flex:1;min-width:0;font:600 15px Mali,sans-serif;border:2px solid #cfc8f5;border-radius:12px;padding:7px 10px}
+#lapIsi h2{margin:18px 0 10px}#lapIsi h3{margin:18px 0 6px;font-size:19px}
+.lap-id{width:auto;min-width:min(420px,100%)}.lap-id th{background:#eeeaff;color:var(--navy);width:200px}
+.lap-dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;align-items:start}
+.lap-tabel th{text-align:center}.lap-tabel td{text-align:center}
+.lap-grafik svg{width:100%;height:auto;border:1px solid #e1dbff;border-radius:12px}
+.lap-jawab{padding-left:22px;display:grid;gap:8px}.lap-status{color:var(--ungu);font-weight:700;white-space:nowrap}
+.lencana{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}
+.lencana div{display:grid;gap:2px;justify-items:center;text-align:center;padding:12px 8px;border-radius:16px;background:#f2f2f6;color:#8a88a0;border:2px dashed #d5d3e0}
+.lencana div span{font-size:30px;filter:grayscale(1)}.lencana div small{font-size:12px}
+.lencana div.dapat{background:#fffde0;color:var(--teks);border:2px solid var(--kuning2)}.lencana div.dapat span{filter:none}.lencana div.dapat b{color:var(--navy)}
+.serti-kunci{text-align:center;padding:20px}.serti-kunci ul{list-style:none;display:inline-grid;gap:8px;text-align:left;margin-top:12px}
+.serti{position:relative;margin-top:16px;background:linear-gradient(135deg,#e9fbff,#f3efff);border-radius:20px;padding:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.serti-dalam{border:4px double var(--ungu);border-radius:14px;padding:34px 30px;text-align:center;display:grid;gap:8px;background:#ffffffd9}
+.serti h2{font-size:clamp(28px,5vw,44px);margin:0}.serti-kecil{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ungu);font-weight:700}
+.serti-nama{font:700 italic clamp(30px,6vw,48px)/1.2 'Lobster Two',Jua,cursive;color:var(--navy);border-bottom:2px solid var(--kuning2);justify-self:center;padding:0 24px}
+.serti-skor{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:6px}.serti-skor div{background:var(--kuning);border-radius:14px;padding:8px 16px;font-size:13px}.serti-skor b{display:block;font:400 26px Jua,sans-serif;color:var(--navy)}
+.serti-lencana{font-size:26px;letter-spacing:6px}.serti-tgl{font-size:13px;color:#666}
+.serti-maskot,.serti-maskot2{position:absolute;width:90px;pointer-events:none}.serti-maskot{left:-14px;bottom:-14px}.serti-maskot2{right:-10px;top:-16px;width:80px}
+@media(max-width:600px){.lembar{padding:16px}.serti-dalam{padding:24px 14px}.serti-maskot,.serti-maskot2{width:56px}.lap-id th{width:auto}}
+@media(max-width:759px){.saran{position:fixed;left:16px;right:76px;bottom:16px;top:auto;max-width:none;border-radius:18px;transform-origin:50% 100%}}
+@media print{
+ @page{margin:14mm}
+ body{background:#fff!important}
+ body>*:not(#laporan){display:none!important}
+ #laporan{position:static;display:block!important;background:none;padding:0;overflow:visible}
+ .lembar{box-shadow:none;max-width:none;padding:0;border-radius:0;animation:none}
+ .no-print{display:none!important}
+ *{animation:none!important;transition:none!important}
+ #lapIsi h3,.lap-dua,.lencana,.serti{break-inside:avoid}
+ .serti{page:serti}
+}
+@page serti{size:A4 landscape;margin:12mm}
+
+/* ===== Latar hidup: warna bergeser sangat pelan, gambar bergoyang, lapisan gelembung parallax ===== */
+.bg{animation:warnaLatar 150s ease-in-out infinite alternate}
+.bg:not(.m){animation:warnaLatar 150s ease-in-out infinite alternate,goyangLatar 38s ease-in-out infinite alternate}
+@keyframes warnaLatar{0%{filter:hue-rotate(0deg)}35%{filter:hue-rotate(28deg) saturate(1.08)}70%{filter:hue-rotate(-22deg)}100%{filter:hue-rotate(12deg) saturate(1.05)}}
+@keyframes goyangLatar{0%{transform:scale(1.08) translate(0,0)}50%{transform:scale(1.1) translate(-1.6%,1.2%)}100%{transform:scale(1.08) translate(1.4%,-1%)}}
+.lapis{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.lapis i{position:absolute;top:0;display:block;border-radius:50%;will-change:transform}
+.lapis i>b{display:block;width:100%;height:100%;border-radius:inherit;animation:apung var(--d,9s) ease-in-out infinite alternate}
+.lapis .gb>b{background:radial-gradient(circle at 35% 32%,#fff 0 22%,#ffffffb0 30%,#d5f8ffa0 55%,#efff1266 80%,transparent 82%)}
+.lapis .bl>b{background:radial-gradient(circle,var(--c) 0,transparent 68%);opacity:.55}
+@keyframes apung{from{translate:-10px 8px;scale:1}to{translate:12px -14px;scale:1.08}}
+html.latar-diam .bg{animation:none}html.latar-diam .lapis{display:none}
+/* ===== Beranda ===== */
+#home{position:relative}
+#home .stage{position:relative;z-index:1}
+.ttl.big .huruf{display:inline-block;transform-origin:50% 90%}
+.ttl.big.main .huruf{animation:tiupHuruf .8s var(--pantul) both;animation-delay:calc(var(--i)*75ms)}
+@keyframes tiupHuruf{0%{opacity:0;transform:translateY(28px) scale(.25)}60%{opacity:1;transform:translateY(-6px) scale(1.18)}100%{transform:none}}
+@media(hover:hover){.ttl.big .huruf{transition:transform .25s var(--pantul),color .2s}.ttl.big .huruf:hover{transform:translateY(-10px) scale(1.15) rotate(-6deg);color:var(--ungu)}}
+#home .deco.m1,#home .deco.m2{transition:translate .5s ease-out}
+.fitur{display:flex;gap:10px;justify-content:center}
+.fitur a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:18px;background:#ffffffc4;border:2px solid #fff;color:var(--navy);text-decoration:none;font:400 15px Jua,sans-serif;box-shadow:0 6px 16px #3b2f8f22;backdrop-filter:blur(4px);transition:transform .25s var(--pantul),box-shadow .2s}
+.fitur a span{font-size:24px}
+.fitur a:hover,.fitur a:focus-visible{transform:translateY(-5px) rotate(-2deg);box-shadow:0 12px 22px #3b2f8f33}
+.progres-home{text-align:center;font-size:14px;color:var(--navy);font-weight:600}
+.progres-home .bar{display:block;height:8px;border-radius:8px;background:#ffffff99;margin:6px auto 4px;max-width:320px;overflow:hidden}
+.progres-home .bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--ungu),#46c7ff);transition:width .6s var(--pantul)}
+.progres-home a{color:var(--ungu);font-weight:700}
+#nav a.beres::after{content:"✓";display:inline-block;margin-left:5px;font-size:.8em;color:var(--benar);font-weight:700}
+@media(max-width:759px){#home .fitur{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.fitur a{font-size:12px;padding:8px 2px}.fitur a span{font-size:20px}#home .progres-home{font-size:13px}}
+/* ===== Panel Pengaturan (tab) ===== */
+.panel-suara{max-height:calc(100vh - 110px);overflow:auto;width:min(330px,calc(100% - 32px))}
+.tab-set{display:flex;gap:4px;background:#f1edff;border-radius:14px;padding:4px}
+.tab-set button{flex:1 1 auto;white-space:nowrap;border:0;background:none;border-radius:10px;padding:6px 6px;font:600 12.5px inherit;font-family:inherit;color:var(--navy);cursor:pointer}
+.tab-set button[aria-selected="true"]{background:#fff;box-shadow:0 2px 6px #3b2f8f26;color:var(--ungu)}
+.tab-isi{display:grid;gap:8px}.tab-isi[hidden]{display:none}
+.kredit{display:grid;gap:10px}.kredit-judul{margin:0;text-align:center;font:400 18px Jua,sans-serif;color:var(--navy)}.kartu-tim{display:flex;gap:10px;align-items:flex-start;background:#f8f7ff;border-radius:14px;padding:10px}.kartu-tim img{width:56px;height:56px;flex:none;border-radius:50%;object-fit:cover;border:3px solid var(--kuning)}.kartu-tim div{min-width:0;display:grid;gap:2px}.kartu-tim b{font:400 16px Jua,sans-serif;color:var(--navy);line-height:1.2}.kartu-tim .peran{font-size:12.5px;font-weight:700;color:#6f4fe8}.kartu-tim p{margin:2px 0;font-size:12.5px;line-height:1.4;color:#444}.kartu-tim a{justify-self:start;margin-top:3px;font-size:12px;font-weight:700;color:var(--navy);background:#fff;border:2px solid #d9d2ff;border-radius:99px;padding:2px 10px;text-decoration:none}.kartu-tim a:hover,.kartu-tim a:focus-visible{background:var(--kuning)}.kredit-kaki{margin:0;font-size:12px;color:#666;text-align:center}
+.profil{text-align:center;display:grid;gap:4px;justify-items:center}
+.profil .foto{width:84px;height:84px;border-radius:50%;border:3px solid var(--kuning);background:#eef9ff center/cover no-repeat;display:grid;place-items:center;overflow:hidden}
+.profil .foto.m2{background:#eef9ff url(img/maskot-2.webp) center/80% no-repeat;aspect-ratio:1}
+.profil b{font:400 20px Jua,sans-serif;color:var(--navy)}.profil small{color:#666}
+.profil .tentang{font-size:13px;text-align:left;margin-top:6px;background:#f8f7ff;border-radius:12px;padding:8px 10px}
+.suara[data-bisu="1"]::after{content:"🔇";position:absolute;right:-6px;bottom:-4px;font-size:14px;background:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;box-shadow:0 1px 4px #0003}
+.suara{position:fixed}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.lapis{display:none}}
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<div class="lapis" id="lapis" aria-hidden="true"></div>
+
+<nav id="nav">
+<a href="#home">Beranda</a><a href="#tujuan">Tujuan Pembelajaran</a><a href="#materi">Materi</a><a href="#prosedur">Prosedur Simulasi</a><a href="#simulasi">Simulasi</a><a href="#latihan">Latihan Soal</a><a href="#rangkuman">Rangkuman</a><a href="#minigame">Mini Game</a>
+</nav>
+
+<main>
+<section class="page full" id="home"><div class="stage" style="--sh:920">
+<div class="sub" style="--x:386;--y:240;--w:500;">Website Simulasi Gas Ideal</div>
+<h1 class="ttl big" style="--x:240;--y:300;--w:800;--fs:110" aria-label="Ngegas Lab!">Ngegas Lab!</h1>
+<div class="kecil" style="--x:440;--y:470;--w:400;">Udah Siap <b>NgeGas?</b></div>
+<div class="napas" style="--x:535;--y:510;--w:209;"><a class="mulai" href="#tujuan">Mulai</a></div>
+<div class="fitur" style="--x:380;--y:610;--w:520;"><a href="#materi"><span aria-hidden="true">📖</span>Materi</a><a href="#prosedur"><span aria-hidden="true">🧪</span>Simulasi</a><a href="#latihan"><span aria-hidden="true">✏️</span>Latihan</a><a href="#minigame"><span aria-hidden="true">🎮</span>Mini Game</a></div>
+<div class="progres-home" id="progresHome" style="--x:380;--y:712;--w:520;" hidden></div>
+<div class="deco m1" style="--x:102;--y:453;--w:270;"></div>
+<div class="deco m2" style="--x:958;--y:440;--w:240;"></div>
+<div class="deco bub" style="--x:250;--y:240;--w:40;"></div>
+<div class="deco bub" style="--x:1122;--y:252;--w:44;"></div>
+<div class="deco bub" style="--x:101;--y:338;--w:24;"></div>
+<div class="deco bub" style="--x:960;--y:720;--w:56;"></div>
+<div class="deco bub" style="--x:278;--y:712;--w:40;"></div>
+<div class="deco bub" style="--x:740;--y:735;--w:40;"></div>
+<div class="deco bub" style="--x:1084;--y:755;--w:40;"></div>
+</div></section>
+
+<section class="page full" id="tujuan"><div class="stage" style="--sh:820">
+<h2 class="ttl skrip" style="--x:240;--y:190;--w:800;--fs:60">Tujuan Pembelajaran</h2>
+<div class="kotak tuj" style="--x:415;--y:293;--w:406;--h:226;"><ol><li>Peserta didik dapat menerapkan teori kinetik gas untuk menganalisis sifat-sifat gas</li><li>Peserta didik dapat menganalisis berbagai hukum gas yang membentuk pemahaman gas ideal</li></ol></div>
+<div class="" style="--x:496;--y:570;--w:244;"><a class="navy" href="#materi">Ok, lanjut ke materi!</a></div>
+<div class="deco m1" style="--x:175;--y:468;--w:186;"></div>
+<div class="deco m2" style="--x:842;--y:301;--w:210;"></div>
+<div class="deco bub" style="--x:879;--y:573;--w:78;"></div>
+<div class="deco bub" style="--x:263;--y:707;--w:36;"></div>
+<div class="deco bub" style="--x:705;--y:707;--w:36;"></div>
+<div class="deco bub" style="--x:1007;--y:726;--w:36;"></div>
+<div class="deco bub" style="--x:282;--y:273;--w:36;"></div>
+<div class="deco bub" style="--x:1043;--y:290;--w:36;"></div>
+</div></section>
+
+<section class="page full" id="materi"><div class="stage" style="--sh:7080">
+<h2 class="ttl " style="--x:240;--y:170;--w:800;--fs:48">Apa itu gas ideal?</h2>
+<div class="lembut f15" style="--x:322;--y:247;--w:615;--h:73;">Pernahkah kamu mencium aroma masakan dari dapur padahal kamu lagi di kamar? Menurutmu, kenapa gas bisa menyebar dan memuai secepat itu?</div>
+<div class="lembut tabel" style="--x:184;--y:354;--w:582;--h:205;"><p class="cap"><b>Tabel 7.1</b></p><table><tr><th>Materi</th><th>Wujud</th><th>Koefisien Muai Volume</th></tr><tr><td>Besi</td><td>Padat</td><td>35 × 10⁻⁶</td></tr><tr><td>Air</td><td>Cair</td><td>210 × 10⁻⁶</td></tr><tr><td>Udara</td><td>Gas</td><td>3400 × 10⁻⁶</td></tr></table></div>
+<div class="deco say" style="--x:900;--y:335;--w:200;">Coba perhatikan tabel berikut!</div>
+<div class="deco m2" style="--x:781;--y:400;--w:210;"></div>
+<div class="pita" style="--x:237;--y:613;--w:806;--h:40;"><b class="nomor">Q</b> Menurutmu, apa yang membuat udara memuai jauh lebih besar daripada besi dan air?</div>
+<div class="tebak" style="--x:237;--y:670;--w:806;"><div><button>Molekul udara ukurannya lebih besar</button><button data-benar>Jarak molekulnya jauh, hampir tidak saling tarik</button><button>Udara lebih berat daripada air</button></div><p role="status">Tebak dulu, baru lihat jawabannya di bawah 👇</p></div>
+<h2 class="ttl " style="--x:190;--y:789;--w:900;--fs:38">Jawabannya, ada pada susunan molekul gas</h2>
+<div class="kotak rapat" style="--x:224;--y:936;--w:390;--h:222;"><div class="tiga"><canvas data-gas="padat" role="img" aria-label="Animasi susunan molekul zat padat" width="200" height="170"></canvas><canvas data-gas="cair" role="img" aria-label="Animasi susunan molekul zat cair" width="200" height="170"></canvas><canvas data-gas="gas" role="img" aria-label="Animasi susunan molekul zat gas" width="200" height="170"></canvas></div><p class="ket"><span>Padat</span><span>Cair</span><span>Gas</span></p><label class="suhu"><span>🌡️ Suhu</span><input type="range" id="suhu" min="0.4" max="2.6" step="0.1" value="1"></label><div id="suhuKet" role="status">Geser: apa yang terjadi kalau dipanaskan?</div></div>
+<div class="lembut f15" style="--x:641;--y:949;--w:467;--h:188;">Molekul gas jaraknya berjauhan dan bebas bergerak, jadi gas menempati ruang dengan cepat dan memuai dengan cepat.<br>Bayangkan molekul gas seperti ribuan bola pingpong yang melompat ke segala arah dalam kotak tertutup. Dari sinilah lahir <b>teori kinetik gas</b> dengan 4 asumsi:</div>
+<div class="deco say" style="--x:72;--y:858;--w:190;">Coba perhatikan animasi berikut!</div>
+<div class="deco m1" style="--x:23;--y:953;--w:186;"></div>
+<div class="pita" style="--x:236;--y:1233;--w:387;--h:40;"><b class="nomor">1</b> Molekul gas bergerak acak</div>
+<div class="pita" style="--x:236;--y:1297;--w:387;--h:40;"><b class="nomor">2</b> Gaya tarik antarmolekul gas diabaikan</div>
+<div class="pita" style="--x:667;--y:1233;--w:387;--h:40;"><b class="nomor">3</b> Jumlah molekul sangat banyak</div>
+<div class="pita" style="--x:667;--y:1297;--w:387;--h:40;"><b class="nomor">4</b> Tumbukan bersifat lenting sempurna</div>
+<h2 class="ttl bagian" style="--x:240;--y:1544;--w:800;--fs:38">4 Asumsi teori kinetik gas</h2>
+<div class="deco say" style="--x:872;--y:1488;--w:195;">Coba perhatikan visualisasi berikut!</div>
+<div class="deco m2" style="--x:1028;--y:1520;--w:210;"></div>
+<img class="" style="--x:198;--y:1665;--w:395" src="img/1-molekul-gas-bergerak-acak.webp" loading="lazy" decoding="async" alt="1. Molekul gas bergerak acak">
+<img class="" style="--x:679;--y:1666;--w:476" src="img/2-gaya-tarik-antarmolekul-gas-diabaikan.webp" loading="lazy" decoding="async" alt="2. Gaya tarik antarmolekul gas diabaikan">
+<img class="" style="--x:198;--y:2231;--w:436" src="img/3-jumlah-molekul-sangat-banyak-ukuran-mo.webp" loading="lazy" decoding="async" alt="3. Jumlah molekul sangat banyak, ukuran molekul sangat kecil">
+<img class="" style="--x:679;--y:2232;--w:508" src="img/4-tumbukan-lenting-sempurna-energi-tidak.webp" loading="lazy" decoding="async" alt="4. Tumbukan lenting sempurna, energi tidak hilang">
+<div class="kotak f15 tengah" style="--x:259;--y:2636;--w:293;--h:156;">Jumlah molekul sangat banyak dan jaraknya jauh lebih besar dari ukuran molekul, sehingga volume molekul diabaikan terhadap volume wadah.</div>
+<div class="kotak f15 tengah" style="--x:742;--y:2636;--w:293;--h:156;">Tumbukan bersifat lenting sempurna (molekul dengan molekul, dan molekul dengan dinding), sehingga tidak ada energi yang hilang.</div>
+<h2 class="ttl bagian" style="--x:250;--y:2965;--w:620;--fs:38">Menurutmu, apa yang membuat gas <br>menekan dinding balon?</h2>
+<img class="" style="--x:757;--y:2978;--w:343" src="img/tiga-balon.webp" loading="lazy" decoding="async" alt="Tiga balon">
+<div class="deco m1" style="--x:53;--y:2953;--w:186;"></div>
+<div class="kotak f18" style="--x:122;--y:3148;--w:559;--h:188;">Dari asumsi itu, ada dua hubungan penting. Betul, <b>tekanan gas disebabkan oleh tumbukan molekul gas dengan dinding wadah</b>. Sedangkan <b>suhu gas adalah ukuran energi kinetik rata-rata molekul gas</b>.</div>
+<div class="pita tengah f18" style="--x:142;--y:3422;--w:999;--h:99;">Tapi hati-hati, ini jebakan yang sering bikin salah! Tekanan gas bukan karena molekulnya saling tarik, dan bukan karena berat molekul menekan ke bawah saja. Gas menekan ke semua arah karena tumbukan.</div>
+<h2 class="ttl bagian" style="--x:240;--y:3646;--w:800;--fs:58">Hukum Boyle</h2>
+<div class="kotak f18" style="--x:163;--y:3748;--w:955;--h:138;">Pernahkah kamu menekan pompa sepeda dan merasakan bahwa semakin ujung pompa ditekan, semakin berat tekanannya? Itu adalah fenomena yang pertama kali dipelajari secara ilmiah oleh seorang fisikawan Irlandia bernama <b>Robert Boyle (1627–1691)</b>.</div>
+<div class="kotak rapat" style="--x:245;--y:3930;--w:415;"><canvas data-lab role="img" aria-label="Animasi tabung gas berpiston: molekul gas bergerak dan jarum pengukur tekanan" width="560" height="330"></canvas><input type="range" class="vol" min="1" max="4" step="0.05" aria-label="Volume gas"></div>
+<div class="pita tengah" style="--x:692;--y:3941;--w:342;--h:97;">Pada gambar di samping, kamu bisa melihat tabung berisi gas yang ditekan dengan piston. Geser slidernya!</div>
+<div class="deco m2" style="--x:800;--y:4080;--w:210;"></div>
+<div class="lembut f18" style="--x:364;--y:4330;--w:553;--h:290;"><h3>Perhatikan baik baik!</h3>Ketika piston ditekan masuk (ruang menyempit), jarum pada alat ukur tekanan bergerak naik menunjukkan tekanan yang lebih besar. Suhu dan jumlah gas di dalam tabung tidak berubah, yang berubah hanyalah ruang yang tersedia untuk gas tersebut.</div>
+<h2 class="ttl " style="--x:190;--y:4650;--w:900;--fs:52">Kenapa ini bisa terjadi?</h2>
+<div class="pita tengah" style="--x:481;--y:4745;--w:311;--h:50;">Ingat kembali teori kinetik gas!</div>
+<div class="label" style="--x:905;--y:4795;--w:200;">Teori Kinetik Gas</div>
+<div class="kotak f18" style="--x:183;--y:4831;--w:955;--h:151;"><b>Tekanan gas disebabkan oleh tumbukan molekul-molekul gas terhadap dinding wadah.</b> Saat volume diperkecil, molekul gas yang jumlahnya tetap jadi lebih “berdesakan” dalam ruang yang lebih sempit, sehingga molekul lebih sering menabrak dinding wadah dalam waktu yang sama. Semakin sering tumbukan terjadi, semakin besar tekanan yang terukur.</div>
+<div class="deco m1" style="--x:100;--y:4534;--w:186;"></div>
+<h2 class="ttl " style="--x:240;--y:5050;--w:800;--fs:52">Perhatikan animasi ini!</h2>
+<div class="kotak" style="--x:258;--y:5156;--w:764;"><canvas data-lab role="img" aria-label="Animasi tabung gas berpiston: molekul gas bergerak dan jarum pengukur tekanan" width="560" height="330"></canvas><input type="range" class="vol" min="1" max="4" step="0.05" aria-label="Volume gas"></div>
+<div class="deco m2" style="--x:975;--y:5450;--w:210;"></div>
+<div class="kotak f18 tengah" style="--x:239;--y:5700;--w:803;--h:68;">Kamu sudah paham nih, agar lebih tergambar, ayo lanjut ke simulasi! <a class="ungu-btn" href="#prosedur">Simulasi →</a></div>
+<div class="gembok" style="--x:240;--y:5836;--w:800;">🔒 Rumusnya terbuka setelah kamu mencatat 4 data di simulasi.</div>
+<h2 class="kunci ttl bagian" style="--x:140;--y:5899;--w:1000;--fs:35">Yeay, kamu sudah tahu rumusnya sekarang!</h2>
+<div class="kunci deco m1" style="--x:49;--y:6032;--w:186;"></div>
+<div class="kunci kotak boyle" style="--x:253;--y:5966;--w:545;">Jadi, rumus tekanan pada hukum Boyle adalah:<div class="rumus">p × V = konstan</div>Artinya, kalau volume dijadikan setengah, tekanan jadi dua kali lipat (selama suhu tetap). Nah, <b>untuk dua keadaan gas yang berbeda</b>, rumusnya:<div class="rumus">p₁V₁ = p₂V₂</div><b>Keterangan</b><br>p₁, p₂ = tekanan gas mula-mula dan akhir (atm, cmHg, N/m², Pa)<br>V₁, V₂ = volume gas mula-mula dan akhir (m³, cm³, L)</div>
+<div class="kunci pita tengah f17" style="--x:823;--y:6007;--w:365;--h:280;">Tapi hati-hati, ini jebakan yang sering bikin salah! Hukum Boyle hanya berlaku kalau suhu dan jumlah mol tetap. Satuan p dan V di kedua sisi harus sama (misalnya atm dengan atm, L dengan L). Kamu tidak perlu mengubah ke Kelvin karena suhu tidak ikut dihitung.</div>
+<h2 class="kunci ttl bagian" style="--x:240;--y:6560;--w:800;--fs:31">Fun Fact!</h2>
+<div class="kunci deco m2" style="--x:935;--y:6510;--w:170;"></div>
+<img class="kunci desk" style="--x:79;--y:6681;--w:586" src="img/pernapasanmu-adalah-penerapan-hukum-boyl.webp" loading="lazy" decoding="async" alt="Pernapasanmu adalah penerapan Hukum Boyle">
+<div class="kunci kotak mob">Pernapasanmu adalah penerapan Hukum Boyle. Saat inspirasi, diafragma turun dan volume paru-paru membesar, sehingga tekanan di alveoli (±759 mmHg) lebih kecil dari tekanan atmosfer (760 mmHg), dan udara mengalir masuk. Saat ekspirasi sebaliknya (±761 mmHg), dan udara keluar.</div>
+<img class="kunci " style="--x:722;--y:6687;--w:424" src="img/visualisasi-inspirasi-dan-ekspirasi.webp" loading="lazy" decoding="async" alt="Visualisasi inspirasi dan ekspirasi">
+<div class="kunci " style="--x:515;--y:7000;--w:260;"><a class="navy" href="#prosedur">Lanjut ke simulasi!</a></div>
+</div></section>
+
+<section class="page full" id="prosedur"><div class="stage" style="--sh:760">
+<h2 class="ttl" style="--x:140;--y:180;--w:1000;--fs:35">Sebelum simulasi, ayo perhatikan prosedurnya dulu!</h2>
+<div class="langkah" style="--x:138;--y:259;--w:199;--h:132;">Tulis prediksimu di tahap Pembuka.</div>
+<i class="panah ka" style="--x:339;--y:321;--w:57;--h:10;" aria-hidden="true"></i>
+<div class="langkah" style="--x:405;--y:259;--w:199;--h:132;">Kenali fungsi tiap alat percobaan.</div>
+<i class="panah ka" style="--x:606;--y:321;--w:57;--h:10;" aria-hidden="true"></i>
+<div class="langkah" style="--x:672;--y:259;--w:199;--h:132;">Atur volume gas dengan slider atau tombol.</div>
+<i class="panah ka" style="--x:873;--y:321;--w:57;--h:10;" aria-hidden="true"></i>
+<div class="langkah" style="--x:939;--y:259;--w:199;--h:132;">Amati gerak molekul dan jarum tekanan.</div>
+<i class="panah bw" style="--x:1033;--y:394;--w:10;--h:41;" aria-hidden="true"></i>
+<div class="langkah" style="--x:939;--y:443;--w:199;--h:132;">Catat minimal 4 volume yang berbeda.</div>
+<i class="panah ki" style="--x:880;--y:504;--w:58;--h:10;" aria-hidden="true"></i>
+<div class="langkah" style="--x:672;--y:443;--w:199;--h:132;">Perhatikan bentuk grafik p terhadap V.</div>
+<i class="panah ki" style="--x:613;--y:504;--w:58;--h:10;" aria-hidden="true"></i>
+<div class="langkah" style="--x:405;--y:443;--w:199;--h:132;">Jawab pertanyaan analisis.</div>
+<i class="panah ki" style="--x:346;--y:504;--w:58;--h:10;" aria-hidden="true"></i>
+<div class="langkah" style="--x:138;--y:443;--w:199;--h:132;">Temukan pola di tahap Kesimpulan.</div>
+<img class="deco" style="--x:19;--y:575;--w:154" src="img/maskot-prosedur.webp" loading="lazy" decoding="async" alt="">
+<div style="--x:500;--y:618;--w:280;text-align:center"><a class="btn" href="#simulasi">Ok, lanjut ke simulasi!</a></div>
+</div></section>
+
+<section class="page" id="simulasi">
+<span class="pojok m2 maskot-lab" aria-hidden="true"></span><p id="saran" class="saran" role="status" aria-live="polite"></p><h2>Selamat datang di laboratorium!</h2>
+<p style="text-align:center">Bisakah ruang yang semakin sempit membuat tekanan gas semakin besar? Mari buktikan melalui eksperimen!</p>
+<div class="tabs" id="tabs"></div>
+<p class="fb" id="tabMsg" role="status" style="text-align:center;margin:-16px 0 14px;min-height:1em"></p>
+
+<div class="step grid-step"><div class="grid">
+<div class="card"><h3>Sebelum mulai, apa prediksimu?</h3>Bayangkan kamu memiliki sejumlah gas di dalam sebuah wadah. Apa yang akan terjadi jika ruang tempat gas itu semakin dipersempit?
+<button class="opt pred">Tekanan gas akan menurun</button><button class="opt pred">Tekanan gas akan meningkat</button>
+<p class="fb" id="predMsg" role="status" style="text-align:center"></p>
+<div class="center"><button class="btn" data-go="1">Mulai Eksperimen →</button></div></div>
+<div class="card"><span class="tag">🔴 Langsung</span><canvas data-lab role="img" aria-label="Animasi tabung gas berpiston: molekul gas bergerak dan jarum pengukur tekanan" width="560" height="330"></canvas></div></div></div>
+
+<div class="step"><div class="grid">
+<div class="card"><canvas data-lab role="img" aria-label="Animasi tabung gas berpiston: molekul gas bergerak dan jarum pengukur tekanan" width="560" height="330"></canvas></div>
+<div class="card"><h3>Komponen percobaan</h3>Klik setiap bagian untuk melihat fungsinya.
+<button class="opt alat" data-part="tabung">Tabung Gas</button><button class="opt alat" data-part="piston">Piston Bergerak</button><button class="opt alat" data-part="gauge">Pengukur Tekanan</button><button class="opt alat" data-part="molekul">Molekul Bergerak</button>
+<p class="card" id="info" style="border-color:#9db4ff">Belum ada yang dipilih.</p>
+<div class="center"><button class="btn" data-go="2">Masuk ke Laboratorium →</button></div></div></div></div>
+
+<div class="step"><div class="grid">
+<div class="card"><canvas data-lab role="img" aria-label="Animasi tabung gas berpiston: molekul gas bergerak dan jarum pengukur tekanan" width="560" height="330"></canvas></div>
+<div class="card"><h3>Panel Kontrol</h3><div class="angka"><div>Volume gas<b class="v"></b></div><div>Tekanan absolut<b class="p"></b></div><div class="lebar">Tumbukan ke dinding per detik<b id="hit">–</b></div></div>
+<p style="margin-top:14px">Atur volume, atau geser pistonnya langsung</p><input type="range" class="vol" min="1" max="4" step="0.05" aria-label="Volume gas">
+<div class="row"><button class="btn alt" id="pause">Jeda ⏸</button><button class="btn alt reset">Reset ↻</button><button class="btn alt" data-step="-0.25">Perkecil Volume</button><button class="btn alt" data-step="0.25">Perbesar Volume</button></div>
+<div class="row"><button class="btn alt" id="lambat" aria-pressed="false">🐢 Gerak lambat</button><button class="btn alt" id="mik" aria-pressed="false">🌬️ Tiup mikrofon</button></div>
+<div class="tiup" id="tiup" hidden><span>🌬️ Tiup ke mikrofon untuk menekan piston!</span><div class="meter" aria-hidden="true"><i id="mikMeter"></i></div></div>
+<p class="fb" id="mikMsg" role="status"></p>
+<p class="fb" id="ikutMsg" role="status">💡 Klik satu molekul di gambar untuk mengikuti perjalanannya.</p>
+<div class="tantangan"><p><b>🎯 Tantangan:</b> <span id="target"></span></p>
+<div class="isian"><label for="tebakV">Menurutku V =</label><input id="tebakV" inputmode="decimal" autocomplete="off" placeholder="mis. 2,5"><span>L</span><button class="btn" id="cobaV">Coba</button></div>
+<p class="fb" id="tantanganMsg" role="status"></p><p class="fb">Tantangan selesai: <b id="jmlTantangan">0</b> <button class="ulang" id="gantiTarget">Ganti target ↻</button></p></div>
+<div class="center"><button class="btn" data-go="3">Catat Hasil Pengamatan →</button></div></div></div></div>
+
+<div class="step"><div class="grid">
+<div class="card"><h3>Catat hasil eksperimenmu!</h3><div class="angka"><div>Volume saat ini<b class="v"></b></div><div>Tekanan saat ini<b class="p"></b></div></div>
+<input type="range" class="vol" min="1" max="4" step="0.05" aria-label="Ubah volume pengamatan">
+<div class="row"><button class="btn" id="catat">Catat pengamatan</button><button class="btn alt" id="hapus">Hapus data</button><button class="btn alt reset">Reset Eksperimen</button></div>
+<p class="fb" id="status" role="status">Catat minimal 4 volume yang berbeda.</p><div class="scroll" style="margin-top:12px"><table><thead><tr><th>Percobaan</th><th>Volume (L)</th><th>Tekanan (atm)</th><th>p × V</th><th>Kondisi</th></tr></thead><tbody id="data"></tbody></table></div></div>
+<div class="card"><h3>Grafik Hasil Pengamatan</h3><div class="toggle" role="group" aria-label="Jenis grafik"><button class="on" data-mode="pv" aria-pressed="true">p terhadap V</button><button data-mode="pinv" aria-pressed="false">p terhadap 1/V</button></div><svg id="grafik" viewBox="0 0 320 240" width="100%" role="img" aria-label="Grafik hasil pengamatan"></svg><p class="fb" id="grafikKet"></p>
+<div class="row unduh"><button class="btn alt" id="unduhCSV">⬇️ Data (Excel/CSV)</button><button class="btn alt" id="unduhPNG">🖼️ Grafik (PNG)</button></div><p class="fb" id="unduhMsg" role="status"></p></div></div>
+<div class="center"><button class="btn" data-go="4">Lanjut ke Analisis →</button></div></div>
+
+<div class="step"><div class="card"><h3>Apa yang kamu temukan?</h3><p>Tulis dengan kata-katamu sendiri sebelum memeriksa pemahaman.</p><div class="grid" id="analisis" style="margin-top:10px"></div>
+<div class="center row" style="justify-content:center"><button class="btn" id="periksa">Periksa Pemahaman</button><button class="btn" data-go="5">Kesimpulan →</button></div></div></div>
+
+<div class="step"><div class="card"><h3>Temukan polanya!</h3><div class="grid">
+<div class="card"><h3>Kondisi A: ruang lebih luas</h3><ul style="padding-left:20px"><li>Volume besar</li><li>Molekul lebih tersebar</li><li>Frekuensi tumbukan lebih rendah</li><li>Tekanan lebih rendah</li></ul></div>
+<div class="card"><h3>Kondisi B: ruang lebih sempit</h3><ul style="padding-left:20px"><li>Volume lebih kecil</li><li>Molekul lebih rapat</li><li>Frekuensi tumbukan lebih tinggi</li><li>Tekanan lebih tinggi</li></ul></div></div>
+<p style="margin-top:14px">Ketika jumlah gas dan suhu dijaga tetap, semakin kecil volume ruang gas, semakin besar tekanan yang dihasilkan. Sebaliknya, semakin besar volume ruang gas, semakin kecil tekanannya.</p>
+<div class="rumus">p₁V₁ = p₂V₂</div><p id="hasil" class="fb"></p><p id="syarat" class="fb" role="status" style="text-align:center"></p>
+<div class="center row" style="justify-content:center"><button class="btn" id="selesai">Selesai, lihat rumusnya di Materi →</button><a class="btn alt" href="#latihan">Lanjut ke Latihan Soal →</a><button class="btn alt" data-laporan>📄 Lihat laporanku</button></div></div></div>
+</section>
+
+<section class="page" id="latihan">
+<span class="pojok m1 maskot-kuis" aria-hidden="true"></span>
+<div class="pilih tabs" id="topik"></div>
+<div class="hd" id="kepala"></div>
+<div id="contoh"></div>
+<div class="card" id="kuis"></div>
+<div class="card" id="hitung" hidden><h3>🧮 Latihan Hitung (angka acak)</h3><p>Angkanya berbeda di setiap soal. Tulis jawabanmu dalam bentuk angka.</p>
+<p class="q" id="soalHitung"></p>
+<div class="isian"><label for="jawabHitung">Jawaban:</label><input id="jawabHitung" inputmode="decimal" autocomplete="off" placeholder="angka"><span id="satuanHitung"></span><button class="btn" id="cekHitung">Periksa</button></div>
+<div id="fbHitung" role="status"></div>
+<div class="center row" style="justify-content:center;align-items:center"><button class="btn alt" id="soalBaru">Soal baru ↻</button><span class="fb">Benar: <b id="skorHitung">0</b> soal</span></div></div>
+</section>
+
+<section class="page full" id="rangkuman"><div class="stage" style="--sh:1460">
+<h2 class="ttl " style="--x:140;--y:181;--w:1000;--fs:31">Ringkasan Materi Teori Kinetik Gas</h2>
+<div class="kotak ringkas" style="--x:288;--y:232;--w:670;"><table><tr><th scope="row"><span class="tag">Teori kinetik gas</span></th><td>Menjelaskan perilaku gas dari gerak molekul-molekulnya</td></tr><tr><th scope="row"><span class="tag">Asumsi</span></th><td>Gerak acak, gaya tarik diabaikan, volume molekul diabaikan, tumbukan lenting sempurna</td></tr><tr><th scope="row"><span class="tag">Tekanan gas</span></th><td>Akibat tumbukan molekul dengan dinding wadah</td></tr><tr><th scope="row"><span class="tag">Suhu gas</span></th><td>Ukuran energi kinetik rata-rata molekul</td></tr><tr><th scope="row"><span class="tag">Sifat gas</span></th><td>Menempati ruang dan memuai dengan cepat (muai udara ≫ besi dan air)</td></tr><tr><th scope="row"><span class="tag">Contoh sehari-hari</span></th><td>Aroma masakan menyebar, balon menggembung, tekanan ban</td></tr></table></div>
+<h2 class="ttl " style="--x:140;--y:826;--w:1000;--fs:31">Ringkasan Materi Hukum Boyle</h2>
+<div class="kotak ringkas" style="--x:280;--y:877;--w:694;"><table><tr><th scope="row"><span class="tag">Hukum Boyle</span></th><td>Menjelaskan hubungan antara tekanan dan volume gas. Pada suhu tetap, makin kecil volume, makin besar tekanan.</td></tr><tr><th scope="row"><span class="tag">Syarat</span></th><td>Suhu dan jumlah mol gas harus tetap</td></tr><tr><th scope="row"><span class="tag">Rumus</span></th><td>p × V = konstan, atau dua keadaan p₁V₁ = p₂V₂</td></tr><tr><th scope="row"><span class="tag">Arti rumus</span></th><td>Tekanan dan volume berlawanan arah. Volume turun, tekanan naik. Volume naik, tekanan turun.</td></tr><tr><th scope="row"><span class="tag">Satuan</span></th><td>p: atm, cmHg, N/m², Pa. V: m³, cm³, L. Yang penting kedua sisi sama.</td></tr><tr><th scope="row"><span class="tag">Contoh sehari-hari</span></th><td>Pompa sepeda, suntikan, pernapasan</td></tr></table></div>
+<div class="deco say" style="--x:70;--y:180;--w:170;">Hal yang harus kamu ingat!</div>
+<div class="deco m1" style="--x:75;--y:290;--w:186;"></div>
+<div class="deco m2" style="--x:977;--y:750;--w:210;"></div>
+<div style="--x:375;--y:1330;--w:260;"><button class="navy" data-laporan>📄 Laporan &amp; Sertifikat</button></div>
+<div style="--x:655;--y:1330;--w:250;"><a class="navy" href="#home">Kembali ke awal</a></div>
+<div class="tengah" style="--x:440;--y:1390;--w:400;"><button class="ulang" id="ulangSemua">Hapus semua progres &amp; mulai dari awal</button></div>
+</div>
+<div class="card ajak-game ajak-rangkuman"><span>🎮</span><p>Materinya sudah selesai! Uji kemampuanmu di <b>Arena Mini Game</b>: balon, molekul, pompa ban, dan paru-paru!</p><a class="btn" href="#minigame">Main sekarang →</a></div>
+</section>
+
+<section class="page" id="minigame">
+<span class="pojok m1 maskot-game" aria-hidden="true"></span>
+<h2>🎮 Arena Mini Game</h2>
+<p style="text-align:center">Main sambil membuktikan teori kinetik gas dan Hukum Boyle. Kalahkan skor terbaikmu!</p>
+<div class="hub" id="hubGame">
+<button class="kartu-game" data-buka="balon"><span class="ikon">🎈</span><b>Balon Jangan Meletus</b><small>Hukum Boyle: tekanan di luar turun, volume balon naik</small><span class="skor-game" data-skor="balon"></span></button>
+<button class="kartu-game" data-buka="pintu"><span class="ikon">🚪</span><b>Penjaga Pintu Molekul</b><small>Teori kinetik: suhu menunjukkan energi kinetik rata-rata molekul</small><span class="skor-game" data-skor="pintu"></span></button>
+<button class="kartu-game" data-buka="pompa"><span class="ikon">🚲</span><b>Pompa Ban Sepeda</b><small>Hukum Boyle: mampatkan udara sampai katup terbuka</small><span class="skor-game" data-skor="pompa"></span></button>
+<button class="kartu-game" data-buka="napas"><span class="ikon">🫁</span><b>Napas Paru-paru</b><small>Hukum Boyle di tubuhmu: diafragma, volume, dan tekanan paru</small><span class="skor-game" data-skor="napas"></span></button>
+</div>
+
+<div class="card game" data-game="balon" id="balon" hidden><button class="ulang kembali" data-kembali>← Pilih game lain</button>
+<h3>🎈 Balon Jangan Meletus!</h3>
+<p>Balon ada di dalam tabung tertutup. <b>Tahan tombol</b> untuk menyedot udara di sekitarnya: tekanan turun, balon mengembang (Hukum Boyle!). Lepas tombol saat balon ada di <b style="color:#1d9a5b">zona hijau</b>, lalu klik <b>Kunci</b>. Jangan sampai melewati garis merah!</p>
+<div class="balon-wrap"><canvas id="kanvasBalon" width="360" height="300" role="img" aria-label="Balon di dalam tabung: ukurannya berubah sesuai tekanan"></canvas>
+<div class="balon-panel"><div class="angka"><div>Level<b id="bLevel">1/5</b></div><div>Tekanan<b id="bP">1,00 atm</b></div><div>Volume balon<b id="bV">–</b></div><div>Skor<b id="bSkor">0</b></div></div>
+<p class="fb" id="bInfo"></p>
+<div class="row"><button class="btn" id="bSedot">⬇️ Tahan: sedot udara</button><button class="btn alt" id="bTambah">⬆️ Tambah udara</button><button class="btn" id="bKunci">🔒 Kunci</button></div>
+<p class="fb" id="bMsg" role="status"></p><p class="fb">Skor terbaik: <b id="bTerbaik">0</b> <button class="ulang" id="bUlang">Main lagi ↻</button></p></div></div></div>
+
+<div class="card game" data-game="pintu" hidden><button class="ulang kembali" data-kembali>← Pilih game lain</button>
+<h3>🚪 Penjaga Pintu Molekul</h3>
+<p>Molekul <b style="color:#e8455a">merah bergerak cepat</b> (energi kinetiknya besar), molekul <b style="color:#2f6fd8">biru bergerak lambat</b>. <b>Tahan tombol</b> (atau <kbd>Spasi</kbd>) untuk membuka pintu. Biarkan molekul cepat masuk ke ruang <b>kanan</b> dan molekul lambat ke ruang <b>kiri</b>, sampai ruang kanan <b>12 °C lebih panas</b> dari ruang kiri!</p>
+<canvas id="kanvasPintu" class="kanvas-game" width="560" height="300" role="img" aria-label="Dua ruang gas dengan pintu di tengah"></canvas>
+<div class="angka angka3"><div>Suhu kiri<b id="pKiri">–</b></div><div>Suhu kanan<b id="pKanan">–</b></div><div>Waktu<b id="pWaktu">90 s</b></div></div>
+<div class="row tengah-row"><button class="btn" id="pBuka">🚪 Tahan: buka pintu</button><button class="btn alt" id="pMulai">▶ Mulai</button></div>
+<p class="fb" id="pMsg" role="status"></p><p class="fb">Skor terbaik: <b data-terbaik="pintu">0</b></p></div>
+
+<div class="card game" data-game="pompa" hidden><button class="ulang kembali" data-kembali>← Pilih game lain</button>
+<h3>🚲 Pompa Ban Sepeda</h3>
+<p><b>Tahan tombol</b> (atau tarik gagang pompa di gambar) untuk menekan pompa: volume udara di tabung pompa mengecil, tekanannya naik. Katup ke ban baru terbuka kalau tekanan di pompa <b>lebih besar</b> dari tekanan ban. Isi ban sampai <b style="color:#1d9a5b">zona hijau</b> dengan pompaan sesedikit mungkin, lalu klik <b>Cukup!</b> Awas, ban bisa meletus.</p>
+<canvas id="kanvasPompa" class="kanvas-game" width="560" height="300" role="img" aria-label="Pompa sepeda yang tersambung ke ban"></canvas>
+<div class="angka angka4"><div>Level<b id="oLevel">1/3</b></div><div>Tekanan pompa<b id="oPompa">1,00 atm</b></div><div>Tekanan ban<b id="oBan">1,00 atm</b></div><div>Pompaan<b id="oKali">0</b></div></div>
+<p class="fb" id="oInfo"></p>
+<div class="row tengah-row"><button class="btn" id="oTekan">⬇️ Tahan: tekan pompa</button><button class="btn" id="oCukup">✅ Cukup!</button><button class="ulang" id="oUlang">Main lagi ↻</button></div>
+<p class="fb" id="oMsg" role="status"></p><p class="fb">Skor terbaik: <b data-terbaik="pompa">0</b></p></div>
+
+<div class="card game" data-game="napas" hidden><button class="ulang kembali" data-kembali>← Pilih game lain</button>
+<h3>🫁 Napas Paru-paru</h3>
+<p><b>Tahan tombol</b> (atau <kbd>Spasi</kbd>) untuk menarik napas: diafragma turun, rongga dada membesar, sehingga tekanan di paru-paru jadi <b>lebih kecil</b> dari udara luar dan udara masuk. <b>Lepas</b> untuk mengembuskan napas. Ikuti panduan <b style="color:#2f6fd8">TARIK</b> / <b style="color:#e88a1a">HEMBUS</b> di bawah gambar. Ritmenya makin cepat, seperti sedang berolahraga!</p>
+<canvas id="kanvasNapas" class="kanvas-game" width="560" height="320" role="img" aria-label="Paru-paru, diafragma, dan panduan ritme napas"></canvas>
+<div class="angka angka3"><div>Tekanan paru<b id="nP">760 mmHg</b></div><div>Ketepatan<b id="nAkurasi">–</b></div><div>Sisa waktu<b id="nWaktu">–</b></div></div>
+<div class="row tengah-row"><button class="btn" id="nTarik">🫁 Tahan: tarik napas</button><button class="btn alt" id="nMulai">▶ Mulai</button></div>
+<p class="fb" id="nMsg" role="status"></p><p class="fb">Skor terbaik: <b data-terbaik="napas">0</b></p></div>
+</section>
+</main>
+
+<!-- laporan hasil belajar & sertifikat (dibuka dari Rangkuman / Kesimpulan) -->
+<div id="laporan" class="laporan" hidden role="dialog" aria-modal="true" aria-labelledby="judulLaporan">
+<div class="lembar">
+<div class="no-print laporan-atas"><div class="tabs" id="tabLaporan"><button class="on" data-lap="isi">📄 Laporan</button><button data-lap="serti">🎓 Sertifikat</button></div><button class="tutup" id="tutupLaporan" aria-label="Tutup laporan">✕</button></div>
+<div class="no-print identitas"><label>Nama <input id="namaSiswa" maxlength="60" autocomplete="off" placeholder="Tulis namamu"></label><label>Kelas <input id="kelasSiswa" maxlength="20" autocomplete="off" placeholder="mis. XI IPA 2"></label></div>
+<div id="lapIsi"></div>
+<div id="lapSerti" hidden></div>
+<div class="no-print center row" style="justify-content:center"><button class="btn" id="cetak">🖨️ Cetak / Simpan PDF</button><button class="btn alt" id="salin">📋 Salin teks (untuk dikirim ke guru)</button></div>
+<p class="fb no-print tengah" id="salinMsg" role="status"></p>
+</div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<button id="suara" class="suara" aria-pressed="false" title="Efek suara">🔇</button>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+// isi kotak ungu yang ditengahkan dibungkus satu span: tanpa ini teks + istilah bertitik terpecah jadi beberapa kolom
+$$('.pita.tengah').forEach(p=>{if(!p.querySelector(':scope>.isi-pita')){const s=document.createElement('span');s.className='isi-pita';s.append(...p.childNodes);p.append(s)}});
+const fit=()=>document.documentElement.style.setProperty('--z',Math.min(document.documentElement.clientWidth/1280,1.4));addEventListener('resize',fit);fit();
+
+// navigasi
+function route(){const h=location.hash.slice(1),id=$$('.page').some(p=>p.id===h)?h:'home';$$('.page').forEach(p=>p.classList.toggle('on',p.id===id));$$('#nav a').forEach(a=>{const on=a.hash==='#'+id;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0);$('#bg').classList.toggle('m',id==='materi'||id==='rangkuman')}
+addEventListener('hashchange',route);route();
+const names=['1 Pembuka','2 Kenali Alat','3 Eksperimen','4 Pengamatan','5 Analisis','6 Kesimpulan'];
+const steps=$$('.step');
+// tahap terbuka berurutan: tab di depan tahap terjauh yang sudah dicapai dikunci
+let maks=0,tahap=0,ditolak=false;
+// animasi sekali jalan (goyang, kilau, dll): lepas kelas dulu supaya bisa diulang
+function animasi(el,k){if(!el)return;if(k==='goyang')suara('tolak');el.classList.remove(k);void el.offsetWidth;el.classList.add(k);el.addEventListener('animationend',()=>el.classList.remove(k),{once:true})}
+function go(i){tahap=i;const lama=maks;maks=Math.max(maks,i);steps.forEach((s,j)=>s.classList.toggle('on',i===j));
+ $$('#tabs button').forEach((b,j)=>{const k=j>maks;b.classList.toggle('on',i===j);b.classList.toggle('kunci',k);b.setAttribute('aria-disabled',k);if(j>lama&&j<=maks&&!memuatProgres)animasi(b,'baru')});
+ $('#tabMsg').textContent='';highlight=null;if(maks>lama&&!memuatProgres)suara('buka')}
+let memuatProgres=false;
+names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{if(b.classList.contains('kunci')){ditolak=true;animasi(b,'goyang');$('#tabMsg').textContent='🔒 Selesaikan tahap sebelumnya dulu, ya.';return}go(i)};$('#tabs').append(b)});
+// syarat sebelum lanjut: [elemen pesan, isi pesan] kalau belum terpenuhi
+const syaratGo={1:()=>prediksi===null&&['#predMsg','Pilih dulu prediksimu, ya!'],4:()=>data.length<4&&['#status',`Catat dulu minimal 4 volume yang berbeda (baru ${data.length}/4).`]};
+$$('[data-go]').forEach(b=>b.onclick=()=>{const n=+b.dataset.go,cek=syaratGo[n]&&syaratGo[n]();ditolak=!!cek;if(cek){const el=$(cek[0]);el.textContent=cek[1];animasi(b,'goyang');el.scrollIntoView({block:'center',behavior:'smooth'});return}go(n)});
+
+// keadaan gas: pV = 4 atm·L (suhu dan jumlah gas tetap)
+const K=4,V0=3.2;let V=V0,paused=false,highlight=null,prediksi=null;
+const P=v=>K/v,fmt=n=>n.toFixed(2).replace('.',',');
+function setV(v){V=Math.min(4,Math.max(1,v));$$('.vol').forEach(r=>{r.value=V;isiSlider(r)});$$('.v').forEach(e=>e.textContent=fmt(V)+' L');$$('.p').forEach(e=>e.textContent=fmt(P(V))+' atm');const k=$('#kini');if(k){k.setAttribute('cx',gx(V));k.setAttribute('cy',gy(P(V)))}suaraV(V)}
+$$('.vol').forEach(r=>r.oninput=()=>setV(+r.value));
+$$('[data-step]').forEach(b=>b.onclick=()=>setV(V+ +b.dataset.step));
+$$('.reset').forEach(b=>b.onclick=()=>{setV(V0);paused=false;$('#pause').textContent='Jeda ⏸'});
+$('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Lanjut ▶':'Jeda ⏸'};
+setV(V0);
+
+// partikel
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const mk=n=>Array.from({length:n},()=>{const a=rnd(0,6.28);return{x:Math.random(),y:Math.random(),dx:Math.cos(a),dy:Math.sin(a),f:0}});
+// dt = lama frame relatif terhadap 60 fps, supaya kecepatan sama di layar 60/120/144 Hz
+let dt=1,lalu60=0;
+function move(p,w,h,s){s*=dt;p.x+=p.dx*s/w;p.y+=p.dy*s/h;p.f=Math.max(0,p.f-dt);
+ if(p.x<0||p.x>1){p.dx*=-1;p.x=Math.min(1,Math.max(0,p.x));p.f=8}
+ if(p.y<0||p.y>1){p.dy*=-1;p.y=Math.min(1,Math.max(0,p.y));p.f=8}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+// canvas tajam di layar HiDPI: resolusi internal dikali devicePixelRatio, koordinat gambar tetap ukuran asli
+let dpr=Math.min(devicePixelRatio||1,3);
+// ukuran asli disimpan sekali: atribut width/height ikut berubah saat resolusi diperbesar, jadi jangan dibaca ulang
+function tajam(cv){if(!cv.dataset.w){cv.dataset.w=cv.getAttribute('width');cv.dataset.h=cv.getAttribute('height')}
+ const W=+cv.dataset.w,H=+cv.dataset.h,w=Math.round(W*dpr),h=Math.round(H*dpr);if(cv.width!==w)cv.width=w;if(cv.height!==h)cv.height=h;return{W,H}}
+const labs=$$('[data-lab]').map(cv=>({cv,c:cv.getContext('2d'),ps:mk(26),...tajam(cv)}));
+function drawLab({cv,c,ps}){
+ c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,560,330);
+ const x=70,w=220,bot=290,h=V/4*220,top=bot-h,hi=k=>highlight===k?'#6f4fe8':'#607d8b';
+ // tabung
+ c.fillStyle='#dff3fb';c.fillRect(x,top,w,h);
+ c.strokeStyle=hi('tabung');c.lineWidth=highlight==='tabung'?7:4;c.beginPath();c.moveTo(x,45);c.lineTo(x,bot);c.lineTo(x+w,bot);c.lineTo(x+w,45);c.stroke();
+ // piston
+ c.fillStyle=hi('piston');c.fillRect(x+2,top-16,w-4,16);c.fillRect(x+w/2-7,top-46,14,32);c.fillRect(x+w/2-35,top-52,70,9);
+ // molekul
+ const jam=performance.now();
+ ps.forEach((p,i)=>{if(!paused){move(p,w-18,h-18,2.2*lambat);if(p.f===8){if(steps[2].contains(cv))tumbuk++;if(ikut&&ikut.p===p)ikut.n++}}const px=x+9+p.x*(w-18),py=top+9+p.y*(h-18);p.sx=px;p.sy=py;
+  if(p.f)dot(c,px,py,12,'rgba(255,190,0,.45)');dot(c,px,py,highlight==='molekul'?9:6,pestaOn?`hsl(${(i*37+jam/5)%360},85%,55%)`:highlight==='molekul'?'#6f4fe8':'#2f8fb8')});
+ // molekul yang sedang diikuti: jejak oranye yang memudar
+ if(ikut&&ikut.ps===ps){const p=ikut.p,j=ikut.jejak;if(!paused){j.push([p.sx,p.sy]);if(j.length>110)j.shift()}
+  c.lineWidth=2.5;c.lineCap='round';for(let k=1;k<j.length;k++){c.strokeStyle=`rgba(255,122,0,${k/j.length*.85})`;c.beginPath();c.moveTo(j[k-1][0],j[k-1][1]);c.lineTo(j[k][0],j[k][1]);c.stroke()}
+  dot(c,p.sx,p.sy,11,'#fff');dot(c,p.sx,p.sy,8,p.f?'#ff3d00':'#ff7a00')}
+ // gauge
+ const gx=440,gy=140,r=65;
+ c.strokeStyle=hi('gauge');c.lineWidth=5;c.beginPath();c.moveTo(x+w,265);c.lineTo(gx,265);c.lineTo(gx,gy+r);c.stroke();
+ dot(c,gx,gy,r,'#fff');c.beginPath();c.arc(gx,gy,r,0,7);c.stroke();
+ c.lineWidth=2;for(let i=0;i<=4;i++){const a=Math.PI*(.75+1.5*i/4);c.beginPath();c.moveTo(gx+Math.cos(a)*52,gy+Math.sin(a)*52);c.lineTo(gx+Math.cos(a)*62,gy+Math.sin(a)*62);c.stroke();
+  c.fillStyle='#444';c.font='13px sans-serif';c.textAlign='center';c.fillText(i,gx+Math.cos(a)*40,gy+Math.sin(a)*40+4)}
+ const a=Math.PI*(.75+1.5*P(V)/4);c.strokeStyle='#d64545';c.lineWidth=4;c.beginPath();c.moveTo(gx,gy);c.lineTo(gx+Math.cos(a)*50,gy+Math.sin(a)*50);c.stroke();dot(c,gx,gy,6,'#d64545');
+ c.fillStyle='#222';c.font='bold 17px sans-serif';c.fillText(fmt(P(V))+' atm',gx,gy+53);
+ c.font='13px sans-serif';c.fillText('PENGUKUR TEKANAN',gx,58);c.fillText('TABUNG GAS',x+w/2,314);c.fillText('↕ PISTON (geser)',x+w/2,Math.max(14,top-60));
+}
+let suhu=1,tumbuk=0;
+// gerak lambat, molekul yang diikuti, dan mode pesta (easter egg)
+var lambat=1,ikut=null,pestaOn=false;
+const minis=$$('[data-gas]').map(cv=>{const t=cv.dataset.gas;return{cv,t,c:cv.getContext('2d'),ps:mk(16),...tajam(cv)}});
+function drawMini({c,t,ps,W,H},time){
+ c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+ if(t==='padat'){for(let i=0;i<40;i++)dot(c,30+(i%8)*20+Math.sin(time/60+i*7)*suhu,60+Math.floor(i/8)*20+Math.cos(time/50+i*3)*suhu,9,'#6f4fe8');return}
+ if(t==='cair'){for(let i=0;i<36;i++)dot(c,18+(i%9)*20+Math.sin(time/400*(1+suhu)/2+i*5)*5*Math.min(suhu,1.8),H-76+Math.floor(i/9)*19+Math.cos(time/350+i*2)*4*Math.min(suhu,1.8),9,'#3b8fe8');return}
+ ps.forEach((p,i)=>{move(p,W-20,H-20,1.8*suhu);dot(c,10+p.x*(W-20),10+p.y*(H-20),7,pestaOn?`hsl(${(i*40+time/5)%360},85%,55%)`:'#2f8fb8')});
+}
+// DPR bisa berubah setelah dimuat (zoom browser, pindah monitor): sesuaikan ulang resolusi canvas
+addEventListener('resize',()=>{const d=Math.min(devicePixelRatio||1,3);if(d===dpr)return;dpr=d;[...labs,...minis].forEach(o=>tajam(o.cv))});
+(function loop(t){t=t||0;dt=lalu60?Math.min((t-lalu60)/(1000/60),3):1;lalu60=t;labs.forEach(l=>l.cv.offsetParent&&drawLab(l));minis.forEach(m=>m.cv.offsetParent&&drawMini(m,t||0));requestAnimationFrame(loop)})();
+
+// prediksi & alat
+$$('.pred').forEach((b,i)=>b.onclick=()=>{prediksi=i;$('#predMsg').textContent='';$$('.pred').forEach(x=>x.classList.toggle('on',x===b));
+ $('#hasil').textContent=i===1?'Prediksimu di awal: tekanan meningkat. Hasil percobaan mendukungnya!':'Prediksimu di awal: tekanan menurun. Ternyata hasil percobaan menunjukkan sebaliknya.'});
+const info={tabung:'Wadah tertutup yang menjaga jumlah gas tetap.',piston:'Penutup yang bisa digerakkan untuk mengubah volume gas.',gauge:'Alat ukur yang menunjukkan tekanan gas di dalam tabung.',molekul:'Partikel gas yang bergerak acak. Tumbukannya ke dinding menimbulkan tekanan.'};
+$$('.alat').forEach(b=>b.onclick=()=>{highlight=b.dataset.part;$$('.alat').forEach(x=>x.classList.toggle('on',x===b));$('#info').textContent=info[highlight]});
+
+// pengamatan
+let data=[],baruV=null; // baruV: volume yang baru dicatat, titiknya di grafik diberi animasi
+function render(){
+ $('#data').innerHTML=data.length?data.map((v,i)=>`<tr><td>${i+1}</td><td>${fmt(v)}</td><td>${fmt(P(v))}</td><td>${fmt(v*P(v))}</td><td>${v<V0-.01?'Ruang menyempit, tumbukan lebih sering':v>V0+.01?'Ruang meluas, tumbukan lebih jarang':'Kondisi awal'}</td></tr>`).join(''):'<tr><td colspan="5">Belum ada data. Atur volume lalu catat.</td></tr>';
+ const pinv=modeGrafik==='pinv';
+ let s='<path d="M40 15V205H310" fill="none" stroke="#888"/>';
+ // sumbu x: V (1–4 L) atau 1/V (0,25–1 per L); sumbu y: p (0–4 atm)
+ for(let i=1;i<=4;i++){const xv=pinv?i/4:i;s+=`<text x="${pinv?40+xv*265:gx(i)}" y="220" text-anchor="middle">${pinv?fmt(xv).replace(/0$/,''):i}</text><text x="30" y="${gy(i)+4}">${i}</text>`}
+ s+=`<text x="175" y="237" text-anchor="middle">${pinv?'1/V (per liter)':'Volume (L)'}</text><text transform="translate(12 110) rotate(-90)" text-anchor="middle">Tekanan (atm)</text>`;
+ const d=[...data].sort((a,b)=>a-b);
+ if(d.length>1)s+=pinv
+  ?`<line x1="40" y1="205" x2="${gx(d[0])}" y2="${gy(P(d[0]))}" stroke="#6f4fe8" stroke-width="2"/>`
+  :`<polyline points="${Array.from({length:41},(_,i)=>d[0]+(d[d.length-1]-d[0])*i/40).map(v=>gx(v)+','+gy(P(v))).join(' ')}" fill="none" stroke="#6f4fe8" stroke-width="2"/>`;
+ s+=d.map(v=>`<circle cx="${gx(v)}" cy="${gy(P(v))}" r="4" fill="#3b2f8f"${v===baruV?' class="baru"':''}><title>${fmt(v)} L, ${fmt(P(v))} atm</title></circle>`).join('');
+ s+=`<circle id="kini" cx="${gx(V)}" cy="${gy(P(V))}" r="7" fill="none" stroke="#d64545" stroke-width="2"><title>Posisi sekarang</title></circle>`;
+ $('#grafik').innerHTML=s;
+ $('#grafikKet').textContent=d.length<2?'Catat minimal 2 data untuk melihat bentuk grafiknya.':pinv?'Garis lurus yang melewati titik nol: p sebanding dengan 1/V. Artinya p × V selalu sama (konstan)!':'Kurvanya melengkung turun: makin besar volume, makin kecil tekanan. Coba ganti ke grafik p terhadap 1/V.';
+}
+// posisi titik di grafik sesuai jenis grafik
+var modeGrafik='pv';
+function gx(v){return modeGrafik==='pinv'?40+(1/v)*265:40+v/4*265}
+function gy(p){return 205-p/4*185}
+$$('.toggle [data-mode]').forEach(b=>b.onclick=()=>{modeGrafik=b.dataset.mode;$$('.toggle [data-mode]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});render()});
+const status=t=>$('#status').textContent=t;
+$('#catat').onclick=e=>{if(data.some(v=>Math.abs(v-V)<.01)){animasi(e.currentTarget,'goyang');return status('Volume '+fmt(V)+' L sudah dicatat. Geser ke volume lain dulu, ya.')}
+ data.push(V);baruV=V;render();baruV=null;$('#data').lastElementChild.classList.add('baru');suara('catat');const n=data.length;status(n<4?`✅ Data ke-${n} tercatat. Kurang ${4-n} lagi.`:`✅ ${n} data terkumpul! Lihat kolom p × V, apa yang kamu sadari?`)};
+$('#hapus').onclick=()=>{data=[];render();status('Data dihapus. Catat minimal 4 volume yang berbeda.')};render();
+
+// analisis: cek arah jawaban. Tiap soal: [pertanyaan, pola benar, pola salah (arah terbalik), petunjuk, subjek yang dinilai]
+// "subjek" = hanya bagian kalimat setelah kata itu yang dinilai, supaya "volume makin kecil, tekanan makin besar" dibaca benar.
+const NAIK=/\b(naik|bertambah|meningkat|membesar|(makin|semakin|lebih|jadi|menjadi|bertambah)\s+(besar|tinggi|kuat))\b/i;
+const TURUN=/\b(turun|berkurang|menurun|mengecil|(makin|semakin|lebih|jadi|menjadi)\s+(kecil|rendah|lemah)|tetap|sama\s+saja)\b/i;
+const tanya=[
+ ['Apa yang terjadi pada tekanan gas ketika volume wadah diperkecil?',NAIK,TURUN,'Bandingkan angka tekanan saat volume besar dan saat volume kecil.','tekanan'],
+ ['Bagaimana perubahan jarak antarmolekul ketika volume semakin kecil?',/\b(dekat|rapat|berdesak\w*|desak\w*|padat|jarak\w*\s+(\w+\s+){0,3}(kecil|pendek|sempit|berkurang|mengecil))/i,/\b(jauh|renggang|longgar|jarak\w*\s+(\w+\s+){0,3}(besar|panjang|bertambah|membesar))/i,'Bayangkan jumlah molekul yang sama berada dalam ruang yang lebih kecil.'],
+ ['Mengapa molekul gas menjadi lebih sering menumbuk dinding wadah?',/\b(rapat|dekat|berdesak\w*|jarak\w*\s+(\w+\s+){0,4}(pendek|dekat|kecil|sempit|berkurang)|(ruang|volume|wadah)\w*\s+(\w+\s+){0,3}(sempit|kecil|mengecil|berkurang))/i,/\b(gaya\s+tarik|tarik[- ]menarik|suhu\w*\s+(\w+\s+){0,2}naik|bergerak\s+(lebih|makin|semakin)\s+cepat|energi\w*\s+(\w+\s+){0,2}bertambah)/i,'Suhu tetap, jadi kecepatan molekul tidak berubah. Perhatikan jarak yang harus ditempuh molekul sebelum kena dinding.'],
+ ['Apa yang terjadi pada tekanan ketika volume diperbesar kembali?',/\b(turun|berkurang|menurun|mengecil|(makin|semakin|lebih|jadi|menjadi)\s+(kecil|rendah|lemah))\b/i,/\b(naik|bertambah|meningkat|membesar|(makin|semakin|lebih|jadi|menjadi)\s+(besar|tinggi|kuat)|tetap)\b/i,'Geser slider ke volume besar lalu lihat jarumnya.','tekanan'],
+ ['Bagaimana hubungan antara volume dan tekanan gas?',/(berbanding\s+terbalik|terbalik|berlawanan|\bp\s*[×x*·.]?\s*v\s*(=|tetap|konstan|selalu)|(naik|besar|bertambah|meningkat)[^.]{0,50}(turun|kecil|berkurang|menurun)|(turun|kecil|berkurang|menurun)[^.]{0,50}(naik|besar|bertambah|meningkat))/i,/(berbanding\s+lurus|sebanding|searah)/i,'Kalau volume naik, tekanannya bagaimana? Kalau volume turun?']];
+const percobaan=tanya.map(()=>0);
+tanya.forEach((t,i)=>$('#analisis').insertAdjacentHTML('beforeend',`<label class="tanya">${i+1}. ${t[0]}<textarea placeholder="Tulis hasil pengamatanmu di sini..."></textarea><div class="fb"></div></label>`));
+const contohJawab=['Tekanan gas naik (makin besar).','Jarak antarmolekul makin dekat, molekulnya makin rapat.','Ruangnya lebih sempit, jadi jarak ke dinding lebih pendek dan molekul lebih sering menumbuk.','Tekanan gas turun lagi (makin kecil).','Berbanding terbalik: volume turun, tekanan naik. p × V tetap.'];
+const sangkal=/\b(tidak|tak|nggak|enggak|gak|ga|bukan)\s+((akan|jadi|menjadi|semakin|makin|lebih|sama\s+sekali)\s+)*(berbanding\s+\w+|\w+)/gi;
+// ambil bagian kalimat tentang subjek tertentu (mis. "tekanan ... sampai tanda baca/kata sambung")
+const bagian=(v,kata)=>{if(!kata)return v;const s=v.match(new RegExp(kata+'[^.,;!?]*?(?=[.,;!?]|\\b(dan|sedangkan|tapi|tetapi|karena|sehingga)\\b|$)','gi'));return s?s.join(' . '):v};
+function nilai(i,v){const [,benar,salah,,subjek]=tanya[i],t=bagian(v.replace(sangkal,' '),subjek);
+ if(salah.test(t)&&!benar.test(t))return 'salah';if(benar.test(t)&&!salah.test(t))return 'benar';return benar.test(t)?'campur':'kurang'}
+$('#periksa').onclick=()=>{let adaBenar=false,adaSalah=false;$$('#analisis .tanya').forEach((el,i)=>{const v=el.querySelector('textarea').value.trim(),f=el.querySelector('.fb');
+ if(!v){f.textContent='Belum diisi.';return}
+ if(v.split(/\s+/).length<3){f.textContent='✍️ Jelaskan dengan kalimat, minimal 3 kata.';return}
+ const h=nilai(i,v),pet=tanya[i][3];
+ if(h==='benar'){adaBenar=true;if(!prog.analisis.includes(i))prog.analisis.push(i)}else adaSalah=true;
+ f.textContent=h==='benar'?'✅ Tepat, arahnya sudah benar!':h==='salah'?'❌ Arahnya terbalik. '+pet:h==='campur'?'🤔 Jawabanmu menyebut dua arah sekaligus. Mana yang benar? '+pet:'🤔 Belum jelas. '+pet;
+ if(h!=='benar')percobaan[i]++;
+ if(h==='benar'||percobaan[i]>=2)f.insertAdjacentHTML('beforeend',`<span class="contoh">Contoh jawaban: ${contohJawab[i]}</span>`);
+ else f.insertAdjacentHTML('beforeend','<span class="contoh">Perbaiki jawabanmu lalu periksa lagi. Contoh jawaban muncul setelah percobaan kedua.</span>')});
+ suara(adaSalah?'salah':adaBenar?'benar':'tolak')};
+
+// latihan soal (dua topik)
+const topik=[
+{judul:"Yey, Materinya Sudah Selesai!",sub:"Saatnya Kamu Melatih Pengetahuanmu dengan Menjawab Soal Berikut!",label:"Materi Teori Kinetik Gas",contoh:"<details class=\"ex\">\n    <summary>Contoh Pembahasan</summary>\n    <div class=\"exbody\">\n     <p><b>Pertanyaan:</b> Berdasarkan Tabel 7.1, udara memuai berapa kali lebih besar daripada besi? Apa penyebabnya?</p>\n     <p><b>Petunjuk:</b></p>\n     <ol>\n      <li>Yang dibandingkan adalah koefisien muai volume udara dan besi.</li>\n      <li>Bagi koefisien udara dengan koefisien besi: (3400 × 10⁻⁶) / (35 × 10⁻⁶).</li>\n      <li>Satuan 10⁻⁶ saling habis, jadi tinggal 3400 / 35.</li>\n     </ol>\n     <div class=\"ans\">\n      <b>Jawaban:</b> ≈ 97 kali (sekitar 100 kali).\n      <br>\n      Penyebabnya, molekul gas berjauhan dan gaya tariknya diabaikan, jadi gas mudah mengembang saat dipanaskan.\n     </div>\n    </div>\n   </details>",selesai:"Yey! Kamu Sudah Menyelesaikan Latihan!",pesan:["Hebat! Kamu sudah memahami konsep dasar teori kinetik gas dengan baik. Pertahankan semangat belajarmu!", "Bagus! Kamu sudah memahami sebagian besar materi. Yuk, pelajari kembali beberapa konsep yang masih perlu diperkuat!", "Jangan menyerah! Belajar adalah proses. Coba baca kembali materi dan pahami pembahasannya, lalu ulangi latihan soal."],ok:"Hebat! Jawabanmu Benar!",no:"Belum Tepat, Yuk Pelajari Lagi!",q:[
+{q:"Berikut yang termasuk asumsi teori kinetik gas adalah ...",o:["Molekul gas diam teratur di dalam wadah","Tumbukan antarmolekul membuat energi hilang","Gaya tarik antarmolekul gas diabaikan","Volume molekul gas lebih besar dari volume wadah"],k:2,f:["Molekul gas bergerak acak, bukan diam. Gerakan molekul berlangsung terus-menerus ke segala arah.","Tumbukan molekul gas bersifat lenting sempurna, sehingga tidak ada energi yang hilang akibat tumbukan.","Tepat sekali! Dalam teori kinetik gas ideal, gaya tarik antarmolekul gas diabaikan.","Justru sebaliknya. Ukuran atau volume molekul gas sangat kecil sehingga diabaikan dibandingkan volume wadah."]},
+{q:"Tekanan gas dalam suatu wadah disebabkan oleh ...",o:["Tumbukan molekul gas dengan dinding wadah","Berat molekul gas yang menekan dasar wadah saja","Gaya tarik antarmolekul gas","Volume molekul gas"],k:0,f:["Benar! Molekul gas bergerak acak dan terus-menerus menumbuk dinding wadah. Tumbukan inilah yang menyebabkan tekanan gas.","Gas tidak hanya menekan bagian dasar wadah. Karena molekul bergerak ke segala arah, gas memberikan tekanan pada seluruh dinding wadah.","Dalam teori kinetik gas ideal, gaya tarik antarmolekul diabaikan. Tekanan gas disebabkan oleh tumbukan molekul dengan dinding wadah.","Volume molekul gas diabaikan karena ukurannya sangat kecil dibandingkan volume wadah. Volume molekul bukan penyebab tekanan gas."]},
+{q:"Menurut teori kinetik gas, suhu gas merupakan ukuran dari ...",o:["Jumlah molekul gas","Ukuran molekul gas","Volume wadah","Energi kinetik rata-rata molekul gas"],k:3,f:["Jumlah molekul gas berkaitan dengan jumlah mol (n), bukan suhu.","Ukuran molekul bukan penentu suhu gas. Suhu berkaitan dengan energi kinetik rata-rata molekul.","Volume wadah merupakan besaran tersendiri (V). Suhu gas menunjukkan ukuran energi kinetik rata-rata molekul.","Tepat! Suhu gas merupakan ukuran energi kinetik rata-rata molekul. Semakin tinggi suhu gas, semakin besar energi kinetik rata-rata molekulnya."]},
+{q:"Berdasarkan Tabel 7.1, urutan koefisien muai volume dari yang terkecil ke terbesar adalah ...",o:["Udara, air, besi","Besi, air, udara","Air, besi, udara","Besi, udara, air"],k:1,f:["Itu merupakan urutan terbalik, yaitu dari koefisien muai terbesar ke terkecil.","Benar! Urutannya adalah besi (35 × 10⁻⁶) < air (210 × 10⁻⁶) < udara (3400 × 10⁻⁶).","Besi memiliki koefisien muai volume lebih kecil daripada air, sehingga besi harus berada di urutan pertama.","Udara memiliki koefisien muai volume paling besar, bukan berada di urutan kedua."]},
+{q:"Aroma masakan dari dapur cepat tercium sampai ke kamar karena molekul gas ...",o:["Diam dan tersusun rapat sehingga aromanya terdorong","Saling tarik sangat kuat sehingga bergerak bersama-sama","Bertumbukan tidak lenting sehingga energinya hilang","Bergerak acak ke segala arah dan berjauhan sehingga mudah menyebar"],k:3,f:["Molekul gas tidak diam dan tidak tersusun rapat. Molekul gas bergerak bebas dan memiliki jarak yang relatif berjauhan.","Gaya tarik antarmolekul gas diabaikan dalam teori kinetik gas ideal. Molekul tidak bergerak bersama karena gaya tarik yang kuat.","Tumbukan molekul gas bersifat lenting sempurna. Energi tidak hilang akibat tumbukan.","Tepat sekali! Molekul gas bergerak acak ke segala arah dan memiliki jarak yang berjauhan, sehingga gas mudah menyebar dan menempati ruang."]}
+]},
+{judul:"Wahh, Keren Sekali Sudah di Tahap ini!",sub:"Sudah Siap ke Soal Topik Berikutnya?",label:"Materi Hukum Boyle",contoh:"<details class=\"ex\">\n    <summary>Contoh Soal dan Pembahasan</summary>\n    <div class=\"exbody\">\n     <p><b>Pertanyaan:</b> Gas dalam tabung bervolume 6 L bertekanan 2 atm. Tabung dimampatkan sampai volumenya 4 L (suhu tetap). Berapa tekanannya sekarang?</p>\n     <p><b>Petunjuk:</b></p>\n     <ol>\n      <li>Suhu tetap, jadi rumus apa yang dipakai? (p₁V₁ = p₂V₂).</li>\n      <li>Tidak perlu mengubah satuan karena kedua volume sama-sama dalam L. p₁ = 2 atm, V₁ = 6 L, V₂ = 4 L.</li>\n      <li>p₂ = p₁ × (V₁/V₂) = 2 × (6/4).</li>\n     </ol>\n     <div class=\"ans\">\n      <b>Jawaban:</b> p₂ = 3 atm.\n      <br>\n      <b>Pembahasan:</b> Karena suhu dan jumlah mol gas tetap, berlaku Hukum Boyle. Tekanan akhir diperoleh dengan mengalikan tekanan awal dengan perbandingan volume awal terhadap volume akhir.\n      <br>\n      Langkah: p₂ = 2 atm × (6 L / 4 L) = 2 × 1,5 = 3 atm.\n     </div>\n    </div>\n   </details>",selesai:"Wahh, Kamu Hebat Sudah Menyelesaikan Latihan!",pesan:["Hebat! Kamu sudah memahami konsep Hukum Boyle dengan baik. Kamu juga mampu menerapkan hubungan tekanan dan volume dalam berbagai situasi. Pertahankan semangat belajarmu!", "Bagus! Kamu sudah memahami sebagian konsep Hukum Boyle. Yuk, perkuat lagi pemahamanmu terutama pada bagian perhitungan dan penerapannya!", "Jangan menyerah! Setiap percobaan adalah kesempatan untuk belajar. Coba pelajari kembali materi dan pembahasan soal, lalu ulangi latihanmu!"],ok:"Yey! Jawabanmu Benar!",no:"Belum Tepat, Yuk Pahami Lagi!",q:[{"q": "Pada suhu tetap, jika volume gas dijadikan setengah kali semula, tekanannya menjadi ...", "o": ["Setengah kali", "Tetap", "Dua kali", "Empat kali"], "k": 2, "f": ["Kamu menganggap tekanan searah dengan volume. Padahal, dalam Hukum Boyle, ketika volume turun, tekanan justru naik.", "Tekanan ikut berubah. Karena p × V = konstan, jika volume berubah maka tekanan juga berubah.", "Tepat sekali! Tekanan dan volume berbanding terbalik. Jika volume menjadi setengah kali semula, tekanan menjadi dua kali lipat.", "Tekanan menjadi empat kali lipat jika volume diperkecil menjadi seperempat kali volume semula, bukan setengah."]}, {"q": "Gas bervolume 10 L bertekanan 1 atm ditekan sampai volumenya 2 L pada suhu tetap. Tekanan akhir gas adalah ...", "o": ["0,2 atm", "5 atm", "8 atm", "9 atm"], "k": 1, "f": ["Kamu membalik perbandingan volumenya, yaitu 1 × 2/10. Ingat, tekanan awal dikalikan volume awal, lalu dibagi volume akhir. Ketika volume mengecil, tekanan harus meningkat.", "Hebat! Perhitunganmu tepat. p₂ = p₁ × V₁/V₂ = 1 × 10/2 = 5 atm. Jadi, tekanan akhir gas adalah 5 atm.", "Kamu menggunakan selisih volume (10 − 2). Padahal, Hukum Boyle menggunakan perbandingan volume, bukan pengurangan.", "Kamu menambahkan selisih volume ke tekanan awal. Padahal, penyelesaian Hukum Boyle menggunakan perkalian dan pembagian, bukan penjumlahan."]}, {"q": "Gas bertekanan 3 atm memiliki volume 4 L. Agar tekanannya menjadi 2 atm (suhu tetap), volume gas harus menjadi ...", "o": ["6 L", "2,7 L", "5 L", "12 L"], "k": 0, "f": ["Benar! V₂ = p₁V₁/p₂ = (3 × 4)/2 = 6 L. Karena tekanan menurun, volume harus meningkat agar hasil kali tekanan dan volume tetap konstan.", "Kamu membalik perbandingan tekanan. Tekanan turun dari 3 atm menjadi 2 atm, sehingga volume seharusnya meningkat, bukan menurun.", "Kamu menambahkan selisih tekanan ke volume awal. Padahal, hubungan dalam Hukum Boyle menggunakan perkalian dan pembagian.", "Kamu sudah mendapatkan hasil perkalian p₁ × V₁ = 12, tetapi belum membaginya dengan tekanan akhir, yaitu 2 atm."]}, {"q": "Saat inspirasi (menarik napas), yang terjadi pada paru-paru menurut Hukum Boyle adalah ...", "o": ["Volume paru-paru mengecil sehingga tekanan di dalamnya naik.", "Diafragma naik sehingga udara keluar.", "Tekanan alveoli lebih besar dari atmosfer sehingga udara masuk.", "Volume paru-paru membesar, tekanan alveoli lebih kecil dari atmosfer, sehingga udara masuk."], "k": 3, "f": ["Itu merupakan kondisi saat ekspirasi, bukan inspirasi. Saat inspirasi, volume paru-paru justru membesar sehingga tekanan di dalamnya menurun.", "Saat inspirasi, diafragma berkontraksi dan bergerak turun sehingga rongga dada membesar. Diafragma naik terjadi saat ekspirasi.", "Udara bergerak dari tekanan yang lebih tinggi menuju tekanan yang lebih rendah. Jika tekanan alveoli lebih besar daripada tekanan atmosfer, udara justru akan keluar.", "Tepat sekali! Saat inspirasi, volume paru-paru membesar sehingga tekanan alveoli menjadi lebih kecil daripada tekanan atmosfer (sekitar 759 mmHg dibandingkan 760 mmHg). Akibatnya, udara masuk ke paru-paru."]}, {"q": "Hukum Boyle (pV = konstan) hanya berlaku jika yang dijaga tetap adalah ...", "o": ["Tekanan dan suhu", "Volume dan jumlah mol", "Suhu dan jumlah mol", "Tekanan dan volume"], "k": 2, "f": ["Tekanan justru merupakan salah satu besaran yang berubah dan dihubungkan dengan volume dalam Hukum Boyle.", "Volume juga merupakan besaran yang berubah. Hukum Boyle menjelaskan hubungan antara tekanan dan volume ketika suhu serta jumlah mol tetap.", "Betul! Hukum Boyle berlaku ketika suhu dan jumlah mol gas dijaga tetap. Dalam kondisi tersebut, tekanan dan volume memiliki hubungan berbanding terbalik.", "Tekanan dan volume bukan besaran yang dijaga tetap dalam Hukum Boyle. Keduanya justru saling berubah dengan hasil kali yang konstan."]}]}
+];
+// urutan pilihan diacak per soal (disimpan di state), supaya siswa tidak menghafal posisi jawaban
+const acak=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const L='ABCD',baru=()=>({i:0,sel:null,ans:Array(5).fill(null),done:false,review:false,urut:Array.from({length:5},()=>acak([0,1,2,3]))});
+const urutan=(s,i)=>Array.isArray(s.urut?.[i])&&s.urut[i].length===4&&[0,1,2,3].every(x=>s.urut[i].includes(x))?s.urut[i]:[0,1,2,3];
+const huruf=(s,i,j)=>L[urutan(s,i).indexOf(j)];
+let T=0;const st=topik.map(baru),kuis=$('#kuis');
+function pilihTopik(n){T=n;const t=topik[n];$$('#topik button').forEach((b,j)=>b.classList.toggle('on',j===n));
+ $('#kepala').innerHTML=`<h2>${t.judul}</h2><p>${t.sub}</p><span class="lbl">${t.label}</span>`;
+ $('#contoh').innerHTML=t.contoh.replace('class="ex"','class="ex card"');$('#hitung').hidden=n!==1;tampil()}
+function pembahasan(i){const t=topik[T],s=st[T],q=t.q[i],a=s.ans[i],ok=a===q.k;
+ return `<div class="fbox ${ok?'':'no'}" role="status"><h3>${ok?'✓ '+t.ok:'✕ '+t.no}</h3>${ok?`<p>${q.f[a]}</p>`:`<p>Jawaban yang benar adalah <b>${huruf(s,i,q.k)}. ${q.o[q.k]}</b>.</p><p><b>Mengapa pilihanmu (${huruf(s,i,a)}) belum tepat?</b> ${q.f[a]}</p><p>Tidak apa-apa, kesalahan adalah bagian dari belajar.</p>`}<ul class="each">${urutan(s,i).map((j,pos)=>`<li class="${j===q.k?'key':''}"><b>${L[pos]}. ${j===q.k?'Benar':'Salah'}</b> — ${q.f[j]}</li>`).join('')}</ul></div>`}
+const lanjut=()=>T===0?'<button class="btn" data-a="next-topik">Lanjut Soal Hukum Boyle →</button>':'<a class="btn" href="#rangkuman">Lihat Rangkuman →</a>';
+function tampil(){const t=topik[T],s=st[T],n=t.q.length,benar=s.ans.filter((a,i)=>a===t.q[i].k).length,skor=benar*20;
+ if(s.review){kuis.innerHTML='<h3>Pembahasan Soal</h3>'+t.q.map((q,i)=>`<p style="margin-top:20px"><b>${i+1}. ${q.q}</b></p><p>Jawabanmu: ${huruf(s,i,s.ans[i])}. ${q.o[s.ans[i]]}</p>${pembahasan(i)}`).join('')+'<div class="center"><button class="btn alt" data-a="hasil">Kembali ke Hasil</button> <button class="btn" data-a="ulang">Ulangi Latihan</button></div>';return}
+ if(s.done){kuis.innerHTML=`<div class="res"><h3>${t.selesai}</h3><div>Skor Akhir</div><div class="big">${skor}<small style="font-size:26px"> / 100</small></div><div class="angka"><div>Jawaban Benar<b>${benar}</b></div><div>Jawaban Salah<b>${n-benar}</b></div><div>Keberhasilan<b>${skor}%</b></div></div><p>${t.pesan[skor>=80?0:skor>=60?1:2]}</p><div class="center row" style="justify-content:center"><button class="btn alt" data-a="review">Lihat Pembahasan</button><button class="btn alt" data-a="ulang">Ulangi Latihan</button>${lanjut()}</div></div>`;return}
+ const i=s.i,q=t.q[i],a=s.ans[i],kunci=a!==null,pilih=kunci?a:s.sel;
+ kuis.innerHTML=`<div class="meta"><span>Soal ${i+1} dari ${n}</span><span class="tag">Skor: ${skor}</span></div><div class="bar"><i style="width:${(i+(kunci?1:0))/n*100}%"></i></div><p class="q">${q.q}</p><div class="opts">${urutan(s,i).map((j,pos)=>`<button class="opt ${kunci?(j===q.k?'ok':j===a?'no':''):j===pilih?'on':''}" data-j="${j}" ${kunci?'disabled':''} aria-pressed="${j===pilih}"><b>${L[pos]}.</b> ${q.o[j]}</button>`).join('')}</div>${kunci?pembahasan(i):''}<div class="center">${kunci?`<button class="btn" data-a="next">${i<n-1?'Soal Berikutnya':'Lihat Hasil'}</button>`:`<button class="btn" data-a="cek" ${pilih===null?'disabled':''}>Periksa Jawaban</button>`}</div>`}
+kuis.onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=st[T],a=b.dataset.a;
+ if(b.dataset.j!==undefined)s.sel=+b.dataset.j;
+ else if(a==='cek'){s.ans[s.i]=s.sel;if(s.sel===topik[T].q[s.i].k){animasi($('.maskot-kuis'),'lompat');suara('benar')}else suara('salah')}
+ else if(a==='next'){if(s.i<4){s.i++;s.sel=null}else{s.done=true;suara('fanfare',skorKuis(T))}}
+ else if(a==='review')s.review=true;else if(a==='hasil')s.review=false;
+ else if(a==='ulang')st[T]=baru();
+ else if(a==='next-topik'){pilihTopik(1);scrollTo(0,0);return}
+ tampil();if(a&&a!=='cek')$('#latihan').scrollIntoView()};
+['Teori Kinetik Gas','Hukum Boyle'].forEach((x,n)=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>pilihTopik(n);$('#topik').append(b)});
+pilihTopik(0);
+
+go(0);
+// geser piston langsung di gambar
+labs.forEach(({cv})=>{let tarik=null;
+ const titik=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*560/r.width,(e.clientY-r.top)*330/r.height]};
+ const kena=([x,y])=>{const top=290-V/4*220;return x>60&&x<300&&y>top-75&&y<top+28};
+ cv.addEventListener('touchstart',e=>{if(kena(titik(e.touches[0])))e.preventDefault()},{passive:false});
+ const lab=labs.find(l=>l.cv===cv);
+ const molekulDi=([x,y])=>{let pal=null,jr=18*18;lab.ps.forEach(p=>{const d=(p.sx-x)**2+(p.sy-y)**2;if(d<jr){jr=d;pal=p}});return pal};
+ cv.onpointerdown=e=>{const t=titik(e);if(!kena(t)){ikutiMolekul(lab,molekulDi(t),t);return}tarik=t[1]-(290-V/4*220);cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+ cv.onpointermove=e=>{const t=titik(e);if(tarik===null){cv.style.cursor=kena(t)?'grab':molekulDi(t)?'pointer':'';return}setV((290-(t[1]-tarik))*4/220)};
+ cv.onpointerup=cv.onpointercancel=()=>{tarik=null;cv.style.cursor=''}});
+// penghitung tumbukan (rata-rata 2 detik)
+let lalu=[];setInterval(()=>{const aktif=steps[2].offsetParent&&!paused;lalu=aktif?[...lalu,tumbuk].slice(-4):[];tumbuk=0;
+ $('#hit').textContent=paused?'0':lalu.length?Math.round(lalu.reduce((a,b)=>a+b)*2/lalu.length/lambat):'–';
+ if(ikut&&!paused&&$('#ikutN')){ikut.waktu+=.5*lambat;$('#ikutN').textContent=ikut.n;$('#ikutR').textContent=String(Math.round(ikut.n/Math.max(ikut.waktu,.5)*10)/10).replace('.',',')}},500);
+// klik molekul: ikuti perjalanannya. Klik tempat kosong di tabung (atau tombol Lepas): berhenti mengikuti.
+const ketIkut='💡 Klik satu molekul di gambar untuk mengikuti perjalanannya.';
+function lepasIkut(){ikut=null;$('#ikutMsg').textContent=ketIkut}
+function ikutiMolekul(lab,p,[x,y]){if(p){ikut={ps:lab.ps,p,jejak:[],n:0,waktu:0};suara('pilih',1.26);
+  $('#ikutMsg').innerHTML='🟠 Molekul yang kamu ikuti sudah menumbuk dinding <b id="ikutN">0</b> kali (sekitar <b id="ikutR">0</b> kali per detik). Coba perkecil volumenya, lalu bandingkan! <button class="ulang" id="lepasIkut">Lepas ✕</button>'}
+ else if(ikut&&x>60&&x<300){lepasIkut();suara('tab')}}
+document.addEventListener('click',e=>{if(e.target.id==='lepasIkut')lepasIkut()});
+$('#lambat').onclick=e=>{lambat=lambat===1?.25:1;const b=e.currentTarget;b.textContent=lambat<1?'🐇 Kecepatan normal':'🐢 Gerak lambat';b.setAttribute('aria-pressed',lambat<1)};
+// suhu molekul
+$('#suhu').oninput=e=>{suhu=+e.target.value;$('#suhuKet').textContent=suhu>1.1?'Dipanaskan: molekul makin cepat (energi kinetik naik)':suhu<.9?'Didinginkan: molekul makin lambat':'Geser: apa yang terjadi kalau dipanaskan?'};
+// pindah halaman: lepas pause dan sorotan, geser menu ke halaman aktif
+function rapikan(){paused=false;$('#pause').textContent='Jeda ⏸';highlight=null;$$('.alat').forEach(x=>x.classList.remove('on'));$('#info').textContent='Belum ada yang dipilih.';
+ const n=$('#nav'),a=n.querySelector('a.on');n.scrollLeft=a?a.offsetLeft-(n.clientWidth-a.offsetWidth)/2:0}
+addEventListener('hashchange',rapikan);rapikan();
+// tanda nav bisa digeser
+function tandaNav(){const n=$('#nav'),sisa=n.scrollWidth-n.clientWidth;n.classList.toggle('ki',n.scrollLeft>4);n.classList.toggle('ka',n.scrollLeft<sisa-4)}
+$('#nav').addEventListener('scroll',tandaNav,{passive:true});addEventListener('resize',tandaNav);addEventListener('hashchange',tandaNav);tandaNav();
+// pindah tahap: balik ke atas tahapnya
+const keTab=()=>{if(ditolak){ditolak=false;return}if($('#tabs').getBoundingClientRect().top<70)$('#tabs').scrollIntoView()};
+$$('[data-go],#tabs button').forEach(b=>b.addEventListener('click',keTab));
+// perayaan kalau skor kuis bagus
+function pesta(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ for(let i=0;i<45;i++){const e=document.createElement('i'),d=rnd(8,18);e.className='pesta';e.style.cssText=`left:${rnd(0,97)}vw;width:${d}px;height:${d}px;background:${['#efff12','#6f4fe8','#9fbcff','#fff'][i%4]};animation-duration:${rnd(1.6,3.2)}s;animation-delay:${rnd(0,.5)}s`;document.body.append(e);e.onanimationend=()=>e.remove()}}
+kuis.addEventListener('click',e=>{if(e.target.closest('[data-a="next"]')&&st[T].done&&!st[T].review&&st[T].ans.filter((a,i)=>a===topik[T].q[i].k).length>=4)pesta()});
+// tebak dulu di Materi
+$$('.tebak button').forEach(b=>b.onclick=()=>{const benar=b.hasAttribute('data-benar');if(benar)prog.tebak=true;suara(benar?'benar':'salah');$$('.tebak button').forEach(x=>x.classList.remove('ok','no'));b.classList.add(benar?'ok':'no');
+ $('.tebak p').textContent=benar?'Tepat! Karena itu gas gampang sekali memuai.':'Belum tepat. Coba lihat susunan molekulnya di bawah, lalu pilih lagi.'});
+// bagian rumus di Materi baru terbuka setelah simulasi
+const materi=$('#materi');
+function buka(on){materi.classList.toggle('buka',on);materi.querySelector('.stage').style.setProperty('--sh',on?7080:5910);materi.querySelector('.gembok').hidden=on}
+buka(false);
+$('#selesai').onclick=()=>{if(data.length<4&&!materi.classList.contains('buka')){animasi($('#selesai'),'goyang');$('#syarat').innerHTML=`Catat dulu minimal 4 data di tahap Pengamatan (baru ${data.length}/4). <button class="btn alt" id="kecatat">Ke Pengamatan →</button>`;$('#kecatat').onclick=()=>{$('#syarat').textContent='';go(3);keTab()};return}
+ $('#syarat').textContent='';buka(true);simpan();location.hash='materi';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{materi.querySelector('.ttl.kunci').scrollIntoView();scrollBy(0,-100)}))};
+
+// ===== Progres tersimpan di browser ini, supaya tidak hilang saat halaman di-refresh =====
+const KUNCI='ngegas-progres-v1';let memuat=false;
+// prog: hal-hal untuk lencana & laporan (tebakan, analisis benar, tantangan, soal hitung, nama, kelas)
+var prog={tebak:false,analisis:[],tantangan:0,hitung:0,dapat:[],nama:'',kelas:'',balon:0,balonTamat:false,rahasia:false,game:{pintu:0,pompa:0,napas:0},menang:[],lihat:[]};
+function simpan(){if(memuat)return;try{localStorage.setItem(KUNCI,JSON.stringify({prediksi,data,maks,tahap,jawab:$$('#analisis textarea').map(t=>t.value),st,T,buka:materi.classList.contains('buka'),prog}))}catch(e){}}
+function muat(){let s=null;try{s=JSON.parse(localStorage.getItem(KUNCI)||'null')}catch(e){}if(!s||typeof s!=='object')return;
+ memuat=true;memuatProgres=true;
+ try{
+  if(s.prediksi===0||s.prediksi===1)$$('.pred')[s.prediksi].click();
+  if(Array.isArray(s.data))data=s.data.filter(v=>Number.isFinite(v)&&v>=1&&v<=4);render();
+  if(data.length)status(data.length<4?`Data tersimpan: ${data.length}. Kurang ${4-data.length} lagi.`:`${data.length} data tersimpan dari sesi sebelumnya.`);
+  if(Array.isArray(s.jawab))$$('#analisis textarea').forEach((t,i)=>t.value=typeof s.jawab[i]==='string'?s.jawab[i]:'');
+  if(Array.isArray(s.st))s.st.forEach((x,i)=>{if(st[i]&&x&&Array.isArray(x.ans)&&x.ans.length===5)Object.assign(st[i],x)});
+  pilihTopik(s.T===1?1:0);
+  if(s.buka)buka(true);
+  maks=Math.max(0,Math.min(5,s.maks|0));go(Math.min(Math.max(0,s.tahap|0),maks));
+  const p=s.prog;if(p&&typeof p==='object'){prog.tebak=p.tebak===true;prog.analisis=Array.isArray(p.analisis)?p.analisis.filter(x=>Number.isInteger(x)&&x>=0&&x<5):[];
+   prog.tantangan=Math.max(0,p.tantangan|0);prog.hitung=Math.max(0,p.hitung|0);prog.dapat=Array.isArray(p.dapat)?p.dapat.filter(x=>typeof x==='string'):[];
+   prog.balon=Math.max(0,Math.min(500,p.balon|0));prog.balonTamat=p.balonTamat===true;prog.rahasia=p.rahasia===true;
+   if(p.game&&typeof p.game==='object')['pintu','pompa','napas'].forEach(k=>prog.game[k]=Math.max(0,Math.min(1000,p.game[k]|0)));
+   prog.menang=Array.isArray(p.menang)?p.menang.filter(x=>['balon','pintu','pompa','napas'].includes(x)):[];if(prog.balonTamat&&!prog.menang.includes('balon'))prog.menang.push('balon');
+   prog.nama=typeof p.nama==='string'?p.nama.slice(0,60):'';prog.kelas=typeof p.kelas==='string'?p.kelas.slice(0,20):'';
+   prog.lihat=Array.isArray(p.lihat)?p.lihat.filter(x=>['tujuan','materi','prosedur','rangkuman'].includes(x)):[]}
+ }finally{memuat=false;memuatProgres=false}}
+// simpan setelah setiap klik dan ketikan (setelah handler lain selesai)
+// cekLencana juga memanggil simpan()
+document.addEventListener('click',()=>setTimeout(()=>cekLencana()));
+$('#analisis').addEventListener('input',simpan);
+$('#ulangSemua').onclick=()=>{if(!confirm('Hapus semua progres (prediksi, data pengamatan, jawaban analisis, dan kuis), lalu mulai dari awal?'))return;
+ memuat=true;try{localStorage.removeItem(KUNCI)}catch(e){}location.hash='home';location.reload()};
+muat();
+
+// ===== Interaksi tambahan =====
+// slider: bagian kiri kenop terisi ungu (--isi)
+function isiSlider(r){r.style.setProperty('--isi',(r.value-r.min)/(r.max-r.min)*100+'%')}
+$$('input[type=range]').forEach(isiSlider);
+document.addEventListener('input',e=>{if(e.target.type==='range')isiSlider(e.target)});
+// panah → di tombol bergeser saat hover (juga untuk tombol yang dibuat belakangan, mis. di kuis)
+function hiasPanah(root){root.querySelectorAll?.('.btn,.navy,.ungu-btn').forEach(b=>{if(b.querySelector('.panah-btn'))return;const t=b.lastChild;if(t&&t.nodeType===3&&/→\s*$/.test(t.nodeValue)){t.nodeValue=t.nodeValue.replace(/→\s*$/,'');const s=document.createElement('span');s.className='panah-btn';s.setAttribute('aria-hidden','true');s.textContent='→';b.append(s)}})}
+hiasPanah(document);
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.nodeType===1&&hiasPanah(n.parentNode||n)))).observe(document.body,{childList:true,subtree:true});
+// gelembung dekorasi bisa dipecah, lalu tumbuh lagi
+$$('.bub').forEach(b=>{b.setAttribute('aria-hidden','true');b.onclick=()=>{if(b.classList.contains('pecah'))return;b.classList.add('pecah');suara('pop',Math.max(.6,Math.min(1.8,70/(b.offsetWidth||70))));
+ setTimeout(()=>{b.classList.remove('pecah');animasi(b,'tumbuh')},2200)}});
+// nav: pil kuning bergeser ke menu aktif
+const pil=document.createElement('i');pil.className='nav-pil';pil.setAttribute('aria-hidden','true');$('#nav').append(pil);
+function geserPil(langsung){const n=$('#nav'),a=n.querySelector('a.on');n.classList.toggle('ada-pil',!!a);if(!a)return;
+ if(langsung)pil.style.transition='none';pil.style.left=a.offsetLeft+'px';pil.style.top=a.offsetTop+'px';pil.style.width=a.offsetWidth+'px';pil.style.height=a.offsetHeight+'px';
+ if(langsung){void pil.offsetWidth;pil.style.transition=''}}
+addEventListener('hashchange',()=>geserPil());addEventListener('resize',()=>geserPil(true));document.fonts?.ready.then(()=>geserPil(true));geserPil(true);
+// iOS Safari baru menampilkan :active (efek tombol ditekan) kalau ada listener touchstart
+document.addEventListener('touchstart',()=>{},{passive:true});
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const angka=t=>parseFloat(String(t).trim().replace(/\s/g,'').replace(',','.'));
+const ang=x=>String(Math.round(x*1000)/1000).replace('.',',');
+const pilihAcak=a=>a[Math.floor(Math.random()*a.length)];
+const kurangGerak=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// =====================================================================
+// AUDIO: semua suara & musik dibuat langsung oleh browser (Web Audio), tanpa file.
+// Tiga jalur: efek (tombol), sim (sonifikasi simulasi), musik (lagu latar). Musik diredam sebentar saat ada efek.
+// =====================================================================
+var A=null,bunyiTerakhir=0;
+var aset={tanya:true,musik:false,efek:false,sim:false,hover:false,vMusik:.35,vEfek:.8,gerak:true};
+try{const s=JSON.parse(localStorage.getItem('ngegas-audio-v1')||'null');
+ if(s&&typeof s==='object'){for(const k in aset)if(typeof s[k]===typeof aset[k])aset[k]=s[k]}
+ else if(localStorage.getItem('ngegas-suara')==='1'){aset.efek=true;aset.tanya=false}}catch(e){}
+// suara nyala dari awal (kecuali siswa pernah mematikannya sendiri); berbunyi setelah sentuhan/klik pertama karena aturan browser
+if(aset.tanya)Object.assign(aset,{tanya:false,musik:true,efek:true,sim:true});
+function simpanAudio(){try{localStorage.setItem('ngegas-audio-v1',JSON.stringify(aset))}catch(e){}}
+const adaSuara=()=>aset.musik||aset.efek||aset.sim;
+function audio(){if(A)return A;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+ try{const ac=new C(),master=ac.createGain(),komp=ac.createDynamicsCompressor();master.connect(komp).connect(ac.destination);
+  const efek=ac.createGain(),sim=ac.createGain(),musik=ac.createGain(),redam=ac.createGain();efek.connect(master);sim.connect(master);musik.connect(redam).connect(master);
+  efek.gain.value=sim.gain.value=musik.gain.value=0;
+  const nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  A={ac,efek,sim,musik,redam,nb};aturVolume();return A}catch(e){return null}}
+function siap(){const a=audio();if(a&&a.ac.state==='suspended'&&!document.hidden)a.ac.resume().catch(()=>{});return a}
+function aturVolume(){if(!A)return;const t=A.ac.currentTime;A.efek.gain.setTargetAtTime(aset.efek?aset.vEfek*.9:0,t,.05);A.sim.gain.setTargetAtTime(aset.sim?aset.vEfek:0,t,.05);A.musik.gain.setTargetAtTime(aset.musik?aset.vMusik*.55:0,t,.25)}
+const mf=m=>440*Math.pow(2,(m-69)/12);
+// nada sederhana: o -> (filter) -> g -> (pan) -> jalur. pada = waktu mutlak (untuk musik), mulai = jeda dari sekarang
+function nd({f,f2,tipe='sine',mulai=0,pada,lama=.15,vol=.15,serang=.006,pan=0,filter,jalur}){const ac=A.ac,t=pada??ac.currentTime+mulai,o=ac.createOscillator(),g=ac.createGain();
+ o.type=tipe;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+lama*.9);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+serang);g.gain.exponentialRampToValueAtTime(.0001,t+lama);
+ let n=o;if(filter){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=filter;n=n.connect(fl)}n=n.connect(g);
+ if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;n=n.connect(p)}n.connect(jalur||A.efek);o.start(t);o.stop(t+lama+.05)}
+// desis (noise) dengan filter yang bisa menyapu dari f ke f2
+function ds({f=2000,f2,tipe='bandpass',q=1,mulai=0,pada,lama=.15,vol=.1,serang=.005,pan=0,jalur}){const ac=A.ac,t=pada??ac.currentTime+mulai,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
+ s.buffer=A.nb;s.loop=true;fl.type=tipe;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+lama);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+serang);g.gain.exponentialRampToValueAtTime(.0001,t+lama);
+ let n=s.connect(fl).connect(g);if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;n=n.connect(p)}n.connect(jalur||A.efek);s.start(t,Math.random()*.5);s.stop(t+lama+.05)}
+const arp=(not,jarak,o={})=>not.forEach((m,i)=>nd({f:mf(m),mulai:i*jarak,...o}));
+var SFX={
+ klik:()=>nd({f:1150,f2:750,tipe:'triangle',lama:.05,vol:.11}),
+ hover:()=>nd({f:2300,lama:.025,vol:.02}),
+ pilih:(x=1)=>{nd({f:620*x,f2:820*x,lama:.09,vol:.12});nd({f:1240*x,lama:.06,vol:.03})},
+ nav:()=>{ds({f:700,f2:2600,lama:.16,vol:.05,q:2});nd({f:520,f2:740,mulai:.03,lama:.12,vol:.08})},
+ mulai:()=>{arp([60,64,67,72],.07,{tipe:'triangle',lama:.25,vol:.12});nd({f:mf(84),mulai:.28,lama:.5,vol:.06});ds({f:3000,f2:6000,mulai:.25,lama:.3,vol:.03,tipe:'highpass'})},
+ maju:()=>{nd({f:440,f2:660,tipe:'triangle',lama:.1,vol:.11});nd({f:660,f2:990,mulai:.07,lama:.13,vol:.08})},
+ tab:()=>nd({f:820,f2:640,tipe:'triangle',lama:.08,vol:.11}),
+ buka:()=>{arp([79,84,88],.07,{lama:.3,vol:.08});ds({f:5000,f2:9000,lama:.4,vol:.025,tipe:'highpass',mulai:.1})},
+ benar:()=>{nd({f:660,lama:.14,vol:.13});nd({f:880,mulai:.09,lama:.2,vol:.13});nd({f:1320,mulai:.18,lama:.3,vol:.05})},
+ salah:()=>{nd({f:250,f2:205,tipe:'triangle',lama:.16,vol:.15});nd({f:195,f2:150,tipe:'triangle',mulai:.13,lama:.24,vol:.15})},
+ tolak:()=>{nd({f:150,f2:115,tipe:'square',lama:.08,vol:.05,filter:700});nd({f:150,f2:115,tipe:'square',mulai:.1,lama:.08,vol:.05,filter:700})},
+ pop:(x=1)=>{nd({f:1100*x,f2:380*x,lama:.08,vol:.17});ds({f:3500*x,lama:.04,vol:.06})},
+ catat:()=>{ds({f:4000,tipe:'highpass',lama:.035,vol:.12});ds({f:2500,tipe:'highpass',mulai:.06,lama:.03,vol:.08});nd({f:784,mulai:.1,lama:.12,vol:.09});nd({f:1175,mulai:.16,lama:.2,vol:.08})},
+ hapus:()=>{ds({f:3000,f2:250,lama:.32,vol:.08});nd({f:500,f2:200,tipe:'triangle',lama:.25,vol:.07})},
+ swoosh:()=>ds({f:300,f2:3200,lama:.35,vol:.08,q:1.5}),
+ jeda:()=>nd({f:620,f2:310,tipe:'triangle',lama:.16,vol:.1}),
+ lanjut:()=>nd({f:310,f2:620,tipe:'triangle',lama:.16,vol:.1}),
+ tik:(f=900)=>nd({f,lama:.04,vol:.08,tipe:'triangle'}),
+ ding:()=>{nd({f:1568,lama:.6,vol:.06});nd({f:2350,lama:.35,vol:.02})},
+ boing:(x=1)=>{nd({f:200*x,f2:620*x,lama:.11,vol:.14});nd({f:620*x,f2:300*x,mulai:.1,lama:.2,vol:.12})},
+ dor:()=>{ds({f:1800,f2:200,tipe:'lowpass',q:.5,lama:.5,vol:.35,serang:.002});nd({f:120,f2:40,lama:.25,vol:.3,serang:.002});ds({f:5000,tipe:'highpass',mulai:.02,lama:.12,vol:.12})},
+ desis:()=>ds({f:1400,f2:700,lama:.2,vol:.045,q:.6}),
+ pesta:()=>{for(let i=0;i<12;i++)nd({f:mf([72,76,79,84,88,91][i%6]+(i>5?12:0)),tipe:'square',filter:2500,mulai:i*.07,lama:.09,vol:.05});[0,.28,.56,.84].forEach(d=>nd({f:150,f2:45,mulai:d,lama:.14,vol:.2,serang:.002}));ds({f:7000,tipe:'highpass',mulai:.84,lama:.6,vol:.05})},
+ kertas:()=>{ds({f:1500,f2:5000,lama:.22,vol:.07,q:.6});ds({f:2500,f2:1200,mulai:.12,lama:.15,vol:.05,q:.6})},
+ tutup:()=>ds({f:4500,f2:1000,lama:.18,vol:.06,q:.8}),
+ acak:()=>[0,1,2,3,4].forEach(i=>nd({f:500+Math.random()*800,mulai:i*.04,lama:.05,vol:.07,tipe:'triangle'})),
+ nyala:()=>arp([72,79],.06,{lama:.12,vol:.1}),
+ lencana:()=>{arp([72,76,79,84],.09,{tipe:'triangle',lama:.35,vol:.1});arp([96,100],.06,{mulai:.4,lama:.4,vol:.03})},
+ // fanfare akhir kuis: makin tinggi skor, makin meriah (skor rendah tetap terdengar menyemangati)
+ fanfare:(skor=0)=>{if(skor>=80){arp([67,72,76],.09,{tipe:'triangle',lama:.18,vol:.11});[72,76,79,84].forEach(m=>nd({f:mf(m),mulai:.3,lama:1.1,vol:.06,tipe:'triangle'}));arp([96,91,88,96],.08,{mulai:.4,lama:.3,vol:.03});ds({f:6000,tipe:'highpass',mulai:.3,lama:.8,vol:.03})}
+  else if(skor>=60){arp([67,72,76,79],.1,{tipe:'triangle',lama:.3,vol:.1})}
+  else arp([72,67,69,72],.14,{lama:.3,vol:.09})},
+ // maskot "ngomong": celoteh blip acak, panjangnya mengikuti pesan
+ celoteh:(n=40)=>{const k=Math.max(4,Math.min(11,Math.round(n/9)));for(let i=0;i<k;i++)nd({f:330+Math.random()*320,tipe:'square',filter:1400,mulai:i*.075,lama:.055,vol:.045})}};
+function suara(jenis,x){bunyiTerakhir=performance.now();if(!aset||!aset.efek||!SFX[jenis])return;const a=siap();if(!a)return;
+ if(!['klik','hover','tik','pilih','tab','desis','boing'].includes(jenis)){const t=a.ac.currentTime;a.redam.gain.cancelScheduledValues(t);a.redam.gain.setTargetAtTime(.45,t,.02);a.redam.gain.setTargetAtTime(1,t+.3,.25)}
+ try{SFX[jenis](x)}catch(e){}}
+
+// ----- Sonifikasi simulasi: dengung yang nadanya mengikuti tekanan, gesekan piston, klik jarum, "tik" tumbukan -----
+var dengung=null,jarumAkhir=null,vAkhir=null;
+function simHidup(){return A&&aset.sim&&A.ac.state==='running'}
+function suaraV(v){const p=K/v,t0=vAkhir;vAkhir=v;if(!simHidup()||t0===null)return;
+ const ac=A.ac,t=ac.currentTime,dv=Math.abs(v-t0);if(dv<1e-4)return;
+ if(!dengung){const o1=ac.createOscillator(),o2=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain(),s=ac.createBufferSource(),fs=ac.createBiquadFilter(),gs=ac.createGain();
+  o1.type='triangle';o2.type='sine';fl.type='lowpass';fl.frequency.value=1600;g.gain.value=0;o1.connect(fl);o2.connect(fl);fl.connect(g).connect(A.sim);o1.start();o2.start();
+  s.buffer=A.nb;s.loop=true;fs.type='bandpass';fs.Q.value=3;gs.gain.value=0;s.connect(fs).connect(gs).connect(A.sim);s.start();dengung={o1,o2,g,fs,gs}}
+ // nada: 1 atm = 110 Hz, 4 atm = 440 Hz (naik dua oktaf)
+ const f=110*Math.pow(4,(p-1)/3);dengung.o1.frequency.setTargetAtTime(f,t,.03);dengung.o2.frequency.setTargetAtTime(f*2.005,t,.03);
+ dengung.g.gain.cancelScheduledValues(t);dengung.g.gain.setTargetAtTime(.07,t,.03);dengung.g.gain.setTargetAtTime(0,t+.35,.15);
+ dengung.fs.frequency.setTargetAtTime(250+p*120,t,.05);dengung.gs.gain.cancelScheduledValues(t);dengung.gs.gain.setTargetAtTime(Math.min(.09,dv*2.2),t,.02);dengung.gs.gain.setTargetAtTime(0,t+.06,.05);
+ const j=Math.round(p*4);if(jarumAkhir!==null&&j!==jarumAkhir)nd({f:2200,lama:.02,vol:.05,jalur:A.sim,tipe:'square',filter:4000});jarumAkhir=j;
+ const l=LAGU_AKTIF.lab;if(l)l.f.frequency.setTargetAtTime(500+p*900,t,.2)}
+
+// ----- Musik latar: 3 lagu original, 16 langkah per birama, 4 birama x 2 putaran -----
+const _=null;
+var LAGU={
+ santai:{bpm:84,akor:[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,64]],bass:[48,45,41,43],
+  mel:[[[76,_,79,_,81,79,76,_],[72,_,74,76,_,_,72,_],[69,_,72,74,_,76,_,74],[74,_,_,67,_,_,_,_]],
+       [[79,_,76,_,74,_,72,_],[76,_,_,_,69,_,72,_],[77,_,76,_,72,_,69,_],[71,_,74,_,79,_,_,_]]]},
+ lab:{bpm:100,akor:[[57,60,64,69],[53,57,60,64],[50,53,57,60],[52,56,59,62]],bass:[45,41,38,40],
+  mel:[[[_,_,_,_,_,_,_,_],[_,_,_,_,_,_,_,_],[_,_,_,_,_,_,_,_],[_,_,_,_,_,_,_,_]],
+       [[76,_,_,81,_,_,79,_],[_,_,76,_,72,_,_,_],[74,_,_,77,_,_,81,_],[80,_,_,_,76,_,_,_]]]},
+ arcade:{bpm:132,akor:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],bass:[45,41,48,43],
+  mel:[[[76,_,79,76,_,72,74,76],[77,_,76,72,_,69,72,_],[79,_,84,79,_,76,79,81],[83,_,81,79,_,74,_,_]],
+       [[81,_,79,_,76,_,72,_],[77,_,81,_,84,_,81,_],[79,_,76,_,72,_,76,_],[74,_,79,_,83,_,86,_]]]},
+ kuis:{bpm:116,akor:[[53,57,60,65],[52,55,60,64],[50,53,57,62],[46,50,53,58]],bass:[41,40,38,46],
+  mel:[[[81,_,84,81,_,79,77,_],[79,_,76,_,72,_,76,79],[77,_,81,_,86,_,84,81],[82,_,81,_,79,_,_,_]],
+       [[77,_,77,81,_,84,_,_],[76,_,79,_,84,_,79,_],[74,_,77,_,81,_,77,74],[79,_,81,_,82,_,84,_]]]}};
+var LAGU_AKTIF={},jadwalTimer=null;
+const alat={
+ pad:(j,t,m,d)=>{[0,1].forEach(k=>{const o=A.ac.createOscillator(),g=A.ac.createGain();o.type=k?'sine':'triangle';o.frequency.value=mf(m)*(k?1.003:1);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.022,t+.35);g.gain.setValueAtTime(.022,t+d-.4);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(j);o.start(t);o.stop(t+d+.05)})},
+ bass:(j,t,m,d=.3)=>nd({f:mf(m),tipe:'triangle',pada:t,lama:d,vol:.16,serang:.01,jalur:j}),
+ bel:(j,t,m)=>{nd({f:mf(m),pada:t,lama:.7,vol:.06,jalur:j});nd({f:mf(m)*2,pada:t,lama:.25,vol:.015,jalur:j})},
+ petik:(j,t,m,v=.04)=>nd({f:mf(m),tipe:'square',pada:t,lama:.16,vol:v,filter:1800,jalur:j}),
+ kick:(j,t,v=.22)=>nd({f:150,f2:45,pada:t,lama:.14,vol:v,serang:.002,jalur:j}),
+ hat:(j,t,v=.025)=>ds({f:8000,tipe:'highpass',pada:t,lama:.035,vol:v,serang:.001,jalur:j}),
+ tepuk:(j,t)=>ds({f:1500,q:.8,pada:t,lama:.1,vol:.06,serang:.002,jalur:j})};
+function mainkan(nama,tr,s,t,d16){const L=LAGU[nama],pos=s%16,bar=Math.floor(s/16)%4,putar=Math.floor(s/64)%2,j=tr.j,ak=L.akor[bar];
+ const mel=L.mel[putar][bar][pos/2];if(pos%2===0&&mel){if(nama==='arcade')alat.petik(j,t,mel,.045);else alat.bel(j,t,mel)}
+ if(nama==='arcade'){if(pos%4===0)alat.kick(j,t,.2);if(pos===4||pos===12)alat.tepuk(j,t);if(pos%2===1)alat.hat(j,t,.014);
+  alat.petik(j,t,ak[pos%3]+12,.012);if(pos%2===0)alat.bass(j,t,L.bass[bar]+(pos%4===2?12:0),.12);return}
+ if(nama==='santai'){if(pos===0)ak.forEach(m=>alat.pad(j,t,m,d16*16));if(pos===0||pos===10)alat.bass(j,t,L.bass[bar],.5);if(pos===6)alat.bass(j,t,L.bass[bar]+7,.3);if(pos%4===2)alat.hat(j,t,.012)}
+ else if(nama==='lab'){const p=K/V,tinggi=p>=2.5,rendah=p<1.5;
+  if(!rendah||pos%2===0)alat.petik(j,t,ak[[0,1,2,3,2,1,2,3][pos%8]]+(tinggi?12:0),tinggi?.035:.04);
+  if([0,6,8,14].includes(pos))alat.bass(j,t,L.bass[bar],.25);if(pos===0||pos===8)alat.kick(j,t,.18);
+  if(tinggi?pos%2===1||pos%4===2:pos%4===2)alat.hat(j,t,pos%4===2?.025:.012)}
+ else{if(pos%4===0)alat.kick(j,t);if(pos===4||pos===12)alat.tepuk(j,t);if(pos%4===2){alat.hat(j,t);ak.forEach(m=>alat.petik(j,t,m+12,.016))}
+  if([0,3,6,8,11,14].includes(pos))alat.bass(j,t,L.bass[bar]+(pos===6||pos===14?12:0),.18)}}
+function jadwal(){if(!A)return;const ac=A.ac,now=ac.currentTime;let ada=false;
+ for(const nama in LAGU_AKTIF){const tr=LAGU_AKTIF[nama];if(tr.habis&&now>tr.habis){tr.j.disconnect();delete LAGU_AKTIF[nama];continue}ada=true;
+  const d16=60/LAGU[nama].bpm/4/(pestaOn?1.35:1);if(tr.t<now-.5)tr.t=now+.05; // lompat kalau sempat tertinggal (mis. tab disembunyikan)
+  while(tr.t<now+.15){mainkan(nama,tr,tr.s,tr.t,d16);tr.t+=d16;tr.s=(tr.s+1)%128}}
+ if(!ada){clearInterval(jadwalTimer);jadwalTimer=null}}
+function laguHalaman(){const id=($('.page.on')||{}).id;return id==='simulasi'?'lab':id==='latihan'?'kuis':id==='minigame'?'arcade':'santai'}
+function aturMusik(){if(!A&&!aset.musik)return;const a=siap();if(!a)return;const t=a.ac.currentTime,mau=aset.musik?laguHalaman():null;
+ for(const nama in LAGU_AKTIF){const tr=LAGU_AKTIF[nama];if(nama!==mau&&!tr.habis){tr.g.gain.cancelScheduledValues(t);tr.g.gain.setTargetAtTime(0,t,.4);tr.habis=t+2.5}}
+ if(mau){let tr=LAGU_AKTIF[mau];
+  if(!tr){const g=a.ac.createGain(),f=a.ac.createBiquadFilter();f.type='lowpass';f.frequency.value=mau==='lab'?500+K/V*900:6000;g.gain.value=.0001;g.connect(f).connect(A.musik);
+   tr=LAGU_AKTIF[mau]={g,f,j:g,s:0,t:t+.1}}
+  tr.habis=0;tr.g.gain.cancelScheduledValues(t);tr.g.gain.setTargetAtTime(1,t,.6);if(!jadwalTimer)jadwalTimer=setInterval(jadwal,40);jadwal()}}
+addEventListener('hashchange',()=>aturMusik());
+// tab disembunyikan: hentikan semua suara; kembali: lanjutkan
+document.addEventListener('visibilitychange',()=>{if(!A)return;if(document.hidden)A.ac.suspend().catch(()=>{});else if(adaSuara())A.ac.resume().catch(()=>{})});
+// browser baru mengizinkan suara setelah ada sentuhan/klik pertama
+function bangunkan(){if(!adaSuara())return;const a=siap();if(a){aturVolume();aturMusik()}}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,bangunkan,{capture:true,passive:true}));
+
+// ----- Semua yang bisa dipencet berbunyi. Kalau handler-nya sudah membunyikan suara khusus (benar/salah/dll), bunyi umum dilewati. -----
+const BISA_KLIK='button,a,[role=button],.m1,.m2,.istilah';
+function bunyiUntuk(el){const kelas=s=>el.matches(s);
+ if(kelas('#nav a'))return['nav'];if(kelas('.mulai'))return['mulai'];
+ if(kelas('#tabs button'))return['tab'];
+ if(kelas('.opt,.pred,#topik button,#tabLaporan button,.toggle button,#salin'))return['pilih',[1,1.12,1.26,1.34][[...el.parentElement.children].indexOf(el)%4]];
+ if(kelas('.alat'))return['pilih',{tabung:.9,piston:1,gauge:1.12,molekul:1.26}[el.dataset.part]||1];
+ if(kelas('.reset'))return['swoosh'];if(kelas('#hapus'))return['hapus'];if(kelas('#pause'))return[paused?'jeda':'lanjut'];
+ if(kelas('[data-step]'))return['tik',300+K/V*200];
+ if(kelas('.m1,.m2'))return['boing'];if(kelas('.istilah'))return['ding'];
+ if(kelas('[data-laporan],#cetak'))return['kertas'];if(kelas('#tutupLaporan'))return['tutup'];
+ if(kelas('#soalBaru,#gantiTarget,#lanjutTarget,[data-a="ulang"],#bUlang,#oUlang'))return['acak'];
+ if(kelas('[data-buka],#pMulai,#nMulai'))return['mulai'];if(kelas('[data-kembali]'))return['tab'];
+ if(kelas('[data-go],[data-a="next"],[data-a="next-topik"],a.btn,#kecatat,.navy'))return['maju'];
+ return['klik']}
+document.addEventListener('click',e=>{const el=e.target.closest(BISA_KLIK);if(!el||el.disabled)return;const t0=performance.now();
+ setTimeout(()=>{if(bunyiTerakhir>=t0)return;const [j,x]=bunyiUntuk(el);suara(j,x)})},true);
+let hoverAkhir=null;
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('button,a,.opt,.istilah');if(el===hoverAkhir)return;hoverAkhir=el;if(el&&aset.hover&&!el.disabled)suara('hover')});
+$('#suhu').addEventListener('input',e=>{const t=performance.now();if(t-(suhuTik||0)<70)return;suhuTik=t;suara('tik',250+e.target.value*350)});var suhuTik=0;
+
+// ----- Panel pengaturan suara -----
+const tSuara=$('#suara'),panelS=document.createElement('div');panelS.id='panelSuara';panelS.className='panel-suara';panelS.setAttribute('role','dialog');panelS.setAttribute('aria-label','Pengaturan suara');panelS.hidden=true;
+// ===== Profil pengembang: ubah isi di sini =====
+const TIM=[
+ {nama:'Muhammad Fikri',peran:'Pengembang Website',foto:'img/tim-fikri.jpg',email:'muhammad.fikri2503654@student.upi.edu',isi:'Mengubah desain dan materi menjadi website simulasi yang berjalan, mengurus pengembangannya, dan menjadi penghubung dengan sekolah mitra.'},
+ {nama:'Malika Jadwa',peran:'Perancang UI/UX',foto:'img/tim-malika.jpg',email:'malikajadwa@student.upi.edu',isi:'Merancang tampilan NgeGas Lab di Figma, mulai dari layout dan aset maskot hingga revisi detail visual.'},
+ {nama:'Salsabila Nurfaini Sasono',peran:'Pengembang Materi & Soal',foto:'img/tim-salsabila.jpg',email:'salsabilanurfainis@student.upi.edu',isi:'Menyusun materi, prosedur simulasi, dan latihan soal, serta menguji website di HP.'},
+ {nama:'Azuka Nada Sahara',peran:'Dokumentasi & Alur Kerja Tim',foto:'img/tim-azuka.jpg',email:'azukanadasahara@student.upi.edu',isi:'Menjaga alur kerja tim, menyusun dokumen, dan ikut mencetuskan nama NgeGas Lab.'},
+ {nama:'Suci Hilma',peran:'Analis Kebutuhan & Peneliti',foto:'img/tim-hilma.jpg',email:'sucihilma77@student.upi.edu',isi:'Mengkaji kebutuhan belajar yang mendasari produk dan membantu memverifikasi materi.'}];
+panelS.innerHTML=`<div class="judul-suara"><h3>⚙️ Pengaturan</h3><button class="tutup tutup-kecil" data-tutup aria-label="Tutup pengaturan">✕</button></div>
+<div class="tab-set" role="tablist"><button role="tab" data-tab="suara" aria-selected="true">🎧 Suara</button><button role="tab" data-tab="tampil" aria-selected="false">✨ Tampilan</button><button role="tab" data-tab="dev" aria-selected="false">🎬 Kredit</button></div>
+<div class="tab-isi" data-isi="tampil" hidden><label class="saklar"><input type="checkbox" data-a="gerak"><i></i><span>🌈 Latar bergerak</span></label><p class="ket-suara">Gelembung melayang, warna latar berganti sangat pelan, dan latar bergeser saat kamu scroll. Matikan kalau HP terasa berat atau kamu mudah pusing.</p></div>
+<div class="tab-isi" data-isi="dev" hidden><div class="kredit"><p class="kredit-judul">NgeGas Lab dibuat oleh</p>${TIM.map(o=>`<div class="kartu-tim"><img src="${esc(o.foto)}" alt="" width="56" height="56" loading="lazy" decoding="async"><div><b>${esc(o.nama)}</b><span class="peran">${esc(o.peran)}</span><p>${esc(o.isi)}</p><a href="mailto:${esc(o.email)}" title="${esc(o.email)}" aria-label="Kirim email ke ${esc(o.nama)}">Kirim email</a></div></div>`).join("")}<p class="kredit-kaki">Media belajar teori kinetik gas &amp; Hukum Boyle untuk siswa SMA. Musik dan efek suara dibuat orisinal.</p></div></div>
+<div class="tab-isi" data-isi="suara">
+<label class="saklar"><input type="checkbox" data-a="musik"><i></i><span>🎵 Musik latar</span></label><input type="range" min="0" max="1" step="0.05" data-v="vMusik" aria-label="Volume musik">
+<label class="saklar"><input type="checkbox" data-a="efek"><i></i><span>🔔 Efek tombol</span></label><input type="range" min="0" max="1" step="0.05" data-v="vEfek" aria-label="Volume efek dan simulasi">
+<label class="saklar"><input type="checkbox" data-a="sim"><i></i><span>🧪 Suara simulasi</span></label>
+<label class="saklar"><input type="checkbox" data-a="hover"><i></i><span>🖱️ Bunyi saat kursor lewat</span></label>
+<p class="ket-suara">Di simulasi, nada dengung naik saat tekanan naik. Coba geser pistonnya ke bawah dan dengarkan!</p></div>`;
+document.body.append(panelS);
+panelS.setAttribute('aria-label','Pengaturan');
+panelS.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;panelS.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));panelS.querySelectorAll('[data-isi]').forEach(x=>x.hidden=x.dataset.isi!==b.dataset.tab)});
+function tampilSuara(){tSuara.textContent='⚙️';tSuara.dataset.bisu=adaSuara()?'0':'1';tSuara.setAttribute('aria-expanded',!panelS.hidden);tSuara.setAttribute('aria-label',adaSuara()?'Pengaturan':'Pengaturan (suara mati)');tSuara.title='Pengaturan';
+ panelS.querySelectorAll('[data-a]').forEach(c=>c.checked=aset[c.dataset.a]);panelS.querySelectorAll('[data-v]').forEach(r=>{r.value=aset[r.dataset.v];isiSlider(r)});
+ panelS.querySelector('[data-v="vEfek"]').disabled=!(aset.efek||aset.sim);panelS.querySelector('[data-v="vMusik"]').disabled=!aset.musik}
+tSuara.removeAttribute('aria-pressed');
+function tutupPanelS(){panelS.hidden=true;tampilSuara()}
+tSuara.onclick=()=>{panelS.hidden=!panelS.hidden;if(!panelS.hidden)tanyaS.hidden=true;tampilSuara();if(!panelS.hidden)panelS.querySelector('[aria-selected="true"]').focus()};
+panelS.addEventListener('click',e=>{if(e.target.closest('[data-tutup]')){tutupPanelS();tSuara.focus()}});
+panelS.addEventListener('change',e=>{const k=e.target.dataset.a;if(!k)return;aset[k]=e.target.checked;aset.tanya=false;simpanAudio();siap();aturVolume();aturMusik();tampilSuara();
+ if(e.target.checked)suara(k==='hover'?'hover':'nyala');if(k==='sim'&&e.target.checked&&!aset.efek&&A)SFX.nyala()});
+panelS.addEventListener('input',e=>{const k=e.target.dataset.v;if(!k)return;aset[k]=+e.target.value;simpanAudio();aturVolume()});
+panelS.addEventListener('change',e=>{if(e.target.dataset.v==='vEfek')suara('pilih')});
+document.addEventListener('click',e=>{if(!panelS.hidden&&!e.target.closest('#panelSuara,#suara')){panelS.hidden=true;tampilSuara()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!panelS.hidden){panelS.hidden=true;tampilSuara();tSuara.focus()}});
+tampilSuara();
+
+// ----- Pertama kali klik "Mulai": tanya mau pakai suara atau tidak -----
+const tanyaS=document.createElement('div');tanyaS.className='tanya-suara';tanyaS.setAttribute('role','dialog');tanyaS.setAttribute('aria-label','Pakai suara?');tanyaS.hidden=true;
+tanyaS.innerHTML=`<button class="tutup tutup-kecil tutup-tanya" data-s="tutup" aria-label="Tutup, tanpa suara">✕</button><span class="m1" aria-hidden="true"></span><div><b>Mau pakai suara? 🎧</b><p>Ada musik latar, efek tombol, dan suara simulasi. Kalau di kelas, pakai earphone, ya!</p>
+<div class="row"><button class="btn" data-s="ya">🔊 Nyalakan</button><button class="btn alt" data-s="tidak">🔇 Tanpa suara</button></div><small>Bisa diubah kapan saja lewat tombol 🔇/🔊 di pojok kanan bawah.</small></div>`;
+document.body.append(tanyaS);
+$('.mulai').addEventListener('click',()=>{if(!aset.tanya)return;panelS.hidden=true;tampilSuara();tanyaS.hidden=false;setTimeout(()=>tanyaS.querySelector('[data-s="ya"]').focus({preventScroll:true}),400)});
+tanyaS.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const ya=b.dataset.s==='ya';
+ Object.assign(aset,{tanya:false,musik:ya,efek:ya,sim:ya});simpanAudio();tanyaS.hidden=true;
+ if(ya){siap();aturVolume();suara('mulai');setTimeout(aturMusik,600)}tampilSuara()});
+addEventListener('keydown',e=>{if(e.key==='Escape')tanyaS.hidden=true});
+// browser baru mengizinkan suara setelah interaksi pertama: nyalakan musik saat itu
+{const awal=()=>{removeEventListener('pointerdown',awal,true);removeEventListener('keydown',awal,true);if(!adaSuara())return;siap();aturVolume();setTimeout(aturMusik,300)};
+ addEventListener('pointerdown',awal,true);addEventListener('keydown',awal,true)}
+
+// ===== Notifikasi kecil (toast) =====
+const antre=[];let toastJalan=false;
+function toast(html){antre.push(html);if(!toastJalan)toastBerikut()}
+function toastBerikut(){const t=$('#toast'),h=antre.shift();if(h===undefined){toastJalan=false;return}toastJalan=true;t.innerHTML=h;t.classList.add('tampil');setTimeout(()=>{t.classList.remove('tampil');setTimeout(toastBerikut,350)},3200)}
+
+// ===== Mode tantangan di tahap Eksperimen: hitung V supaya tekanan = target =====
+let target=null,gagalT=0;
+function targetBaru(){let t;do{t=pilihAcak([1,1.6,2,2.5,3.2,4])}while(t===target);target=t;gagalT=0;
+ $('#target').innerHTML=`Atur volume supaya tekanannya tepat <b>${fmt(t)} atm</b>. Hitung dulu volumenya, tulis di bawah, lalu klik <b>Coba</b>.`;$('#tebakV').value='';$('#tantanganMsg').textContent=''}
+// geser volume pelan-pelan ke nilai tujuan, supaya siswa melihat jarum bergerak
+function animasiV(ke,selesai){const dari=V,t0=performance.now(),dur=kurangGerak()?0:700;
+ (function f(t){const k=dur?Math.min(1,(t-t0)/dur):1,e=1-Math.pow(1-k,3);setV(dari+(ke-dari)*e);k<1?requestAnimationFrame(f):selesai()})(t0)}
+$('#cobaV').onclick=e=>{const v=angka($('#tebakV').value),m=$('#tantanganMsg');
+ if(!(v>=1&&v<=4)){m.textContent='Tulis volume antara 1 dan 4 L, ya.';animasi(e.currentTarget,'goyang');return}
+ animasiV(v,()=>{const p=P(v);
+  if(Math.abs(p-target)<=.02){prog.tantangan++;$('#jmlTantangan').textContent=prog.tantangan;m.innerHTML=`✅ Tepat! V = ${fmt(v)} L menghasilkan ${fmt(p)} atm (p × V = ${fmt(p*v)}). <button class="ulang" id="lanjutTarget">Target berikutnya →</button>`;
+   $('#lanjutTarget').onclick=targetBaru;suara('benar');animasi($('.maskot-lab'),'lompat');cekLencana()}
+  else{gagalT++;m.textContent=`Tekanannya jadi ${fmt(p)} atm. ${p>target?'Terlalu besar, volumenya perlu lebih besar.':'Terlalu kecil, volumenya perlu lebih kecil.'}`+(gagalT>=2?` Petunjuk: di tabung ini p × V selalu ${fmt(K)} atm·L, jadi V = ${fmt(K)} ÷ ${fmt(target)}.`:'');suara('salah')}})};
+$('#tebakV').addEventListener('keydown',e=>{if(e.key==='Enter')$('#cobaV').click()});
+$('#gantiTarget').onclick=targetBaru;targetBaru();$('#jmlTantangan').textContent=prog.tantangan;
+
+// ===== Kamus istilah: kata sulit diberi garis putus-putus, klik untuk melihat artinya =====
+const kamus={
+ 'gas ideal':'Model gas yang molekulnya dianggap sangat kecil, bergerak acak, dan tidak saling tarik. Gas nyata pada tekanan rendah dan suhu tinggi berperilaku mendekati gas ideal.',
+ 'teori kinetik gas':'Teori yang menjelaskan sifat gas (seperti tekanan dan suhu) dari gerak molekul-molekulnya.',
+ 'koefisien muai volume':'Besar pertambahan volume tiap satu satuan volume benda untuk setiap kenaikan suhu 1 °C. Makin besar nilainya, makin mudah benda memuai.',
+ 'lenting sempurna':'Tumbukan yang tidak mengurangi energi kinetik. Molekul memantul tanpa kehilangan energi.',
+ 'energi kinetik':'Energi yang dimiliki benda karena bergerak. Makin cepat geraknya, makin besar energi kinetiknya.',
+ 'jumlah mol':'Ukuran banyaknya partikel zat. 1 mol berisi sekitar 6,02 × 10²³ partikel.',
+ 'tekanan absolut':'Tekanan total gas yang diukur dari ruang hampa, bukan selisihnya terhadap tekanan udara luar.',
+ 'piston':'Penutup tabung yang bisa digeser naik-turun untuk mengubah volume gas di dalamnya.',
+ 'alveoli':'Kantong-kantong udara kecil di paru-paru, tempat pertukaran oksigen dan karbon dioksida.',
+ 'inspirasi':'Proses menarik napas: udara masuk ke paru-paru.',
+ 'ekspirasi':'Proses mengembuskan napas: udara keluar dari paru-paru.',
+ 'diafragma':'Otot berbentuk kubah di bawah paru-paru. Saat berkontraksi, diafragma turun sehingga rongga dada membesar.'};
+(function pasangIstilah(){const kunci=Object.keys(kamus).sort((a,b)=>b.length-a.length);
+ const pola=new RegExp('\\b('+kunci.map(k=>k.replace(/ /g,'\\s+')).join('|')+')\\b','gi');
+ const tolak='h1,h2,h3,button,a,textarea,input,label.tanya,script,style,.rumus,svg,canvas,th,.tag,.ttl,.istilah,#saran';
+ $$('.page').forEach(pg=>{if(pg.id==='latihan'||pg.id==='home'||pg.id==='minigame')return;const sudah=new Set(),nodes=[];
+  const w=document.createTreeWalker(pg,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;pola.lastIndex=0;if(pola.test(n.nodeValue)&&!n.parentElement.closest(tolak))nodes.push(n)}
+  nodes.forEach(n=>{const teks=n.nodeValue,frag=document.createDocumentFragment();let akhir=0,ganti=false;pola.lastIndex=0;let m;
+   while((m=pola.exec(teks))){const k=m[0].toLowerCase().replace(/\s+/g,' ');if(sudah.has(k)||!kamus[k])continue;sudah.add(k);ganti=true;
+    frag.append(teks.slice(akhir,m.index));const b=document.createElement('button');b.type='button';b.className='istilah';b.dataset.k=k;b.textContent=m[0];b.setAttribute('aria-haspopup','dialog');frag.append(b);akhir=m.index+m[0].length}
+   if(ganti){frag.append(teks.slice(akhir));n.replaceWith(frag)}})})})();
+const popI=document.createElement('div');popI.className='pop-istilah';popI.id='popIstilah';popI.setAttribute('role','dialog');popI.hidden=true;document.body.append(popI);
+function tutupIstilah(){popI.hidden=true}
+document.addEventListener('click',e=>{const b=e.target.closest('.istilah');
+ if(b){const w=Math.min(300,innerWidth-24),r=b.getBoundingClientRect();popI.innerHTML=`<b>${esc(b.textContent)}</b><p>${kamus[b.dataset.k]}</p>`;popI.style.width=w+'px';
+  popI.style.left=Math.max(scrollX+12,Math.min(r.left+scrollX+r.width/2-w/2,scrollX+innerWidth-w-12))+'px';popI.style.top=(r.bottom+scrollY+8)+'px';popI.hidden=false;return}
+ if(!e.target.closest('.pop-istilah'))tutupIstilah()});
+addEventListener('keydown',e=>{if(e.key==='Escape')tutupIstilah()});addEventListener('hashchange',tutupIstilah);
+
+// ===== Maskot pemandu di laboratorium: muncul saran kalau siswa diam 12 detik =====
+const saran=$('#saran');let tDiam,tSembunyi;
+function isiSaran(){const n=data.length;return[
+ prediksi===null?'Pilih dulu prediksimu, lalu klik “Mulai Eksperimen”!':'Prediksimu sudah dipilih. Klik “Mulai Eksperimen”, yuk!',
+ 'Klik tiap komponen untuk melihat fungsinya di gambar.',
+ 'Coba geser pistonnya ke bawah. Lihat jarum tekanannya! Atau coba tantangan 🎯 di panel kontrol.',
+ n<4?`Geser volume, lalu klik “Catat pengamatan”. Kurang ${4-n} data lagi.`:'Coba ganti grafik ke “p terhadap 1/V”. Bentuknya jadi apa?',
+ 'Tulis jawabanmu dengan kata-katamu sendiri, lalu klik “Periksa Pemahaman”.',
+ 'Klik “Selesai” untuk membuka rumus di halaman Materi!'][tahap]}
+function tungguSaran(){clearTimeout(tDiam);clearTimeout(tSembunyi);saran.classList.remove('tampil');if(!$('#simulasi').classList.contains('on'))return;
+ tDiam=setTimeout(()=>{saran.textContent='💡 '+isiSaran();saran.classList.add('tampil');suara('celoteh',saran.textContent.length);animasi($('.maskot-lab'),'lompat');tSembunyi=setTimeout(()=>saran.classList.remove('tampil'),9000)},12000)}
+['pointerdown','keydown','input'].forEach(ev=>document.addEventListener(ev,tungguSaran,{passive:true}));addEventListener('hashchange',tungguSaran);tungguSaran();
+
+// ===== Soal hitung Hukum Boyle dengan angka acak =====
+const satuanH=[{p:'atm',V:'L',ps:[1,1.5,2,2.5,3,4],Vs:[2,3,4,5,6,8,10,12]},{p:'cmHg',V:'cm³',ps:[38,57,76,152],Vs:[100,150,200,250,300,400,500]},{p:'kPa',V:'mL',ps:[100,120,150,200],Vs:[100,200,250,300,400,500]}];
+const rapi=x=>Math.abs(x*100-Math.round(x*100))<1e-9; // paling banyak 2 angka di belakang koma
+let soal=null,gagalH=0;
+function buatSoal(){const u=pilihAcak(satuanH);let p1,V1,r,coba=0;
+ do{p1=pilihAcak(u.ps);V1=pilihAcak(u.Vs);r=pilihAcak([.5,2,1.5,.75,4,.25,1.25,.8,2.5,.4])}while((!rapi(V1*r)||!rapi(p1/r))&&++coba<50);
+ if(coba>=50){r=2}
+ const V2=V1*r,p2=p1/r,cari=Math.random()<.5?'p':'V';
+ soal={u,p1,V1,V2,p2,cari,jawab:cari==='p'?p2:V2,terbalik:cari==='p'?p1*V2/V1:V1*p2/p1,kali:p1*V1};gagalH=0;
+ $('#soalHitung').innerHTML=cari==='p'
+  ?`Gas dalam tabung bervolume <b>${ang(V1)} ${u.V}</b> bertekanan <b>${ang(p1)} ${u.p}</b>. Gas ${V2<V1?'dimampatkan':'dibiarkan memuai'} sampai volumenya <b>${ang(V2)} ${u.V}</b> pada suhu tetap. Berapa tekanan akhirnya?`
+  :`Gas bertekanan <b>${ang(p1)} ${u.p}</b> memiliki volume <b>${ang(V1)} ${u.V}</b>. Agar tekanannya menjadi <b>${ang(p2)} ${u.p}</b> pada suhu tetap, berapa volume gas sekarang?`;
+ $('#satuanHitung').textContent=cari==='p'?u.p:u.V;$('#jawabHitung').value='';$('#fbHitung').innerHTML=''}
+function langkahHitung(){const {u,p1,V1,V2,p2,cari,jawab}=soal;return cari==='p'
+ ?`p₂ = p₁ × V₁ ÷ V₂ = ${ang(p1)} × ${ang(V1)} ÷ ${ang(V2)} = <b>${ang(jawab)} ${u.p}</b>`
+ :`V₂ = p₁ × V₁ ÷ p₂ = ${ang(p1)} × ${ang(V1)} ÷ ${ang(p2)} = <b>${ang(jawab)} ${u.V}</b>`}
+$('#cekHitung').onclick=e=>{const x=angka($('#jawabHitung').value),f=$('#fbHitung');
+ if(!Number.isFinite(x)){f.innerHTML='<p class="fb">Tulis jawabanmu dalam bentuk angka, ya.</p>';animasi(e.currentTarget,'goyang');return}
+ const dekat=(a,b)=>Math.abs(a-b)<=Math.abs(b)*.01+1e-9;
+ if(dekat(x,soal.jawab)){prog.hitung++;$('#skorHitung').textContent=prog.hitung;f.innerHTML=`<div class="fbox"><h3>✓ Benar!</h3><p>${langkahHitung()}</p></div>`;suara('benar');animasi($('.maskot-kuis'),'lompat');cekLencana();return}
+ gagalH++;const sebab=dekat(x,soal.terbalik)?'Perbandingannya terbalik. Kalau volume mengecil, tekanan harus membesar (dan sebaliknya).':dekat(x,soal.kali)?`Kamu baru menghitung p₁ × V₁ = ${ang(soal.kali)}. Jangan lupa dibagi, ya.`:'Ingat, pada suhu tetap berlaku p₁V₁ = p₂V₂.';
+ f.innerHTML=`<div class="fbox no"><h3>✕ Belum tepat</h3><p>${sebab}</p>${gagalH>=2?`<p>Langkah lengkapnya: ${langkahHitung()}</p>`:'<p>Coba hitung lagi. Langkah lengkap muncul setelah percobaan kedua.</p>'}</div>`;suara('salah')};
+$('#jawabHitung').addEventListener('keydown',e=>{if(e.key==='Enter')$('#cekHitung').click()});
+$('#soalBaru').onclick=buatSoal;buatSoal();$('#skorHitung').textContent=prog.hitung;
+
+// ===== Lencana =====
+const skorKuis=i=>st[i].ans.filter((a,j)=>a===topik[i].q[j].k).length*20;
+const LENCANA=[
+ {id:'tebak',ikon:'🔍',nama:'Penebak Jitu',syarat:'Menebak dengan benar di halaman Materi',cek:()=>prog.tebak},
+ {id:'lab',ikon:'🧪',nama:'Ilmuwan Lab',syarat:'Mencatat 4 data di simulasi',cek:()=>data.length>=4},
+ {id:'target',ikon:'🎯',nama:'Penembak Target',syarat:'Menyelesaikan 3 tantangan tekanan',cek:()=>prog.tantangan>=3},
+ {id:'analis',ikon:'🧠',nama:'Analis Hebat',syarat:'Menjawab benar 5 pertanyaan analisis',cek:()=>prog.analisis.length>=5},
+ {id:'kuis',ikon:'🏆',nama:'Jago Kuis',syarat:'Skor minimal 80 di kedua kuis',cek:()=>st.every((s,i)=>s.done&&skorKuis(i)>=80)},
+ {id:'hitung',ikon:'🧮',nama:'Ahli Hitung',syarat:'Menjawab benar 3 soal hitung acak',cek:()=>prog.hitung>=3},
+ {id:'balon',ikon:'🎈',nama:'Pawang Balon',syarat:'Menamatkan 5 level mini game balon',cek:()=>prog.balonTamat},
+ {id:'arcade',ikon:'🕹️',nama:'Juara Arcade',syarat:'Memenangkan keempat mini game',cek:()=>['balon','pintu','pompa','napas'].every(x=>prog.menang.includes(x))},
+ {id:'rahasia',ikon:'🕺',nama:'Penemu Rahasia',syarat:'Menemukan pesta rahasia maskot',cek:()=>prog.rahasia,rahasia:true}];
+function cekLencana(diam){LENCANA.forEach(l=>{if(!prog.dapat.includes(l.id)&&l.cek()){prog.dapat.push(l.id);if(!diam){toast(`${l.ikon} Lencana baru: <b>${l.nama}</b>!`);suara('lencana')}}});simpan()}
+
+// ===== Laporan hasil belajar & sertifikat =====
+const lap=$('#laporan');let tabLap='isi',fokusSebelum=null;
+const syaratSerti=()=>[['Menyelesaikan simulasi (rumus Hukum Boyle terbuka)',materi.classList.contains('buka')],['Menyelesaikan kuis Teori Kinetik Gas',st[0].done],['Menyelesaikan kuis Hukum Boyle',st[1].done]];
+const tanggal=()=>new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+const ketPrediksi=()=>prediksi===null?'Belum memilih prediksi.':prediksi===1?'Tekanan gas akan meningkat (sesuai hasil percobaan ✔)':'Tekanan gas akan menurun (berbeda dengan hasil percobaan ✘)';
+const ketKuis=i=>st[i].done?`${skorKuis(i)} / 100`:`Belum selesai (${st[i].ans.filter(a=>a!==null).length}/5 dijawab)`;
+const statusAnalisis=(i,v)=>!v.trim()?'—':v.trim().split(/\s+/).length<3?'terlalu singkat':{benar:'✅ tepat',salah:'❌ arah terbalik',campur:'🤔 belum jelas',kurang:'🤔 belum jelas'}[nilai(i,v)];
+function isiLaporan(){const jw=$$('#analisis textarea').map(t=>t.value),d=data;
+ const g=$('#grafik').cloneNode(true);g.removeAttribute('id');g.querySelector('#kini')?.remove();g.querySelectorAll('[class]').forEach(x=>x.removeAttribute('class'));
+ return `<h2 id="judulLaporan">Laporan Hasil Belajar · NgeGas Lab</h2>
+ <table class="lap-id"><tr><th>Nama</th><td>${esc(prog.nama)||'<i>(belum diisi)</i>'}</td></tr><tr><th>Kelas</th><td>${esc(prog.kelas)||'<i>(belum diisi)</i>'}</td></tr><tr><th>Tanggal</th><td>${tanggal()}</td></tr></table>
+ <h3>1. Prediksi awal</h3><p>${ketPrediksi()}</p>
+ <h3>2. Data pengamatan</h3>${d.length?`<div class="lap-dua"><table class="lap-tabel"><tr><th>No</th><th>V (L)</th><th>p (atm)</th><th>p × V</th></tr>${d.map((v,i)=>`<tr><td>${i+1}</td><td>${fmt(v)}</td><td>${fmt(P(v))}</td><td>${fmt(v*P(v))}</td></tr>`).join('')}</table><div class="lap-grafik">${g.outerHTML}</div></div>`:'<p>Belum ada data yang dicatat.</p>'}
+ <p>Tantangan tekanan yang diselesaikan: <b>${prog.tantangan}</b></p>
+ <h3>3. Jawaban analisis</h3><ol class="lap-jawab">${tanya.map((t,i)=>`<li><b>${t[0]}</b><br>${jw[i]?.trim()?esc(jw[i]):'<i>(belum dijawab)</i>'} <span class="lap-status">[${statusAnalisis(i,jw[i]||'')}]</span></li>`).join('')}</ol>
+ <h3>4. Latihan soal</h3><table class="lap-id"><tr><th>Kuis Teori Kinetik Gas</th><td>${ketKuis(0)}</td></tr><tr><th>Kuis Hukum Boyle</th><td>${ketKuis(1)}</td></tr><tr><th>Soal hitung acak benar</th><td>${prog.hitung}</td></tr><tr><th>Mini game (skor terbaik)</th><td>${ketGame()}</td></tr></table>
+ <h3>5. Lencana (${prog.dapat.length}/${LENCANA.length})</h3><div class="lencana">${LENCANA.map(l=>{const ok=prog.dapat.includes(l.id),rah=l.rahasia&&!ok;return `<div class="${ok?'dapat':''}"><span>${ok?l.ikon:rah?'❓':'🔒'}</span><b>${rah?'Lencana Rahasia':l.nama}</b><small>${rah?'Petunjuk: maskot suka diajak main…':l.syarat}</small></div>`}).join('')}</div>`}
+function isiSerti(){const sy=syaratSerti();
+ if(!sy.every(x=>x[1]))return `<div class="serti-kunci"><h2>🎓 Sertifikat</h2><p>Sertifikat terbuka setelah kamu:</p><ul>${sy.map(([t,ok])=>`<li>${ok?'✅':'⬜'} ${t}</li>`).join('')}</ul></div>`;
+ return `${prog.nama?'':'<p class="fb no-print tengah">✍️ Isi namamu di atas supaya tercetak di sertifikat.</p>'}<div class="serti"><div class="serti-dalam">
+ <p class="serti-kecil">NgeGas Lab · Website Simulasi Gas Ideal</p><h2>Sertifikat Penyelesaian</h2><p>Diberikan kepada</p>
+ <p class="serti-nama">${esc(prog.nama)||'Nama Siswa'}</p>${prog.kelas?`<p>Kelas ${esc(prog.kelas)}</p>`:''}
+ <p>atas keberhasilannya menyelesaikan materi <b>Teori Kinetik Gas</b> dan <b>Hukum Boyle</b>, termasuk simulasi laboratorium dan latihan soal.</p>
+ <div class="serti-skor"><div>Kuis Teori Kinetik Gas<b>${skorKuis(0)}</b></div><div>Kuis Hukum Boyle<b>${skorKuis(1)}</b></div><div>Lencana<b>${prog.dapat.length}/${LENCANA.length}</b></div></div>
+ <p class="serti-lencana">${LENCANA.filter(l=>prog.dapat.includes(l.id)).map(l=>l.ikon).join(' ')}</p><p class="serti-tgl">${tanggal()}</p></div><span class="m1 serti-maskot" aria-hidden="true"></span><span class="m2 serti-maskot2" aria-hidden="true"></span></div>`}
+function gambarLaporan(){$('#lapIsi').innerHTML=isiLaporan();$('#lapSerti').innerHTML=isiSerti();$('#lapIsi').hidden=tabLap!=='isi';$('#lapSerti').hidden=tabLap!=='serti';
+ $$('#tabLaporan button').forEach(b=>b.classList.toggle('on',b.dataset.lap===tabLap));document.documentElement.classList.toggle('cetak-serti',tabLap==='serti')}
+function bukaLaporan(){fokusSebelum=document.activeElement;$('#namaSiswa').value=prog.nama;$('#kelasSiswa').value=prog.kelas;$('#salinMsg').textContent='';gambarLaporan();lap.hidden=false;document.body.classList.add('ada-laporan');$('#tutupLaporan').focus()}
+function tutupLaporan(){lap.hidden=true;document.body.classList.remove('ada-laporan');fokusSebelum?.focus?.()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-laporan]'))bukaLaporan()});
+$('#tutupLaporan').onclick=tutupLaporan;lap.addEventListener('click',e=>{if(e.target===lap)tutupLaporan()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!lap.hidden)tutupLaporan()});
+$$('#tabLaporan button').forEach(b=>b.onclick=()=>{tabLap=b.dataset.lap;gambarLaporan();if(tabLap==='serti'&&syaratSerti().every(x=>x[1]))suara('fanfare',100)});
+['namaSiswa','kelasSiswa'].forEach(id=>$('#'+id).addEventListener('input',e=>{prog[id==='namaSiswa'?'nama':'kelas']=e.target.value;gambarLaporan();simpan()}));
+$('#cetak').onclick=()=>print();
+function teksLaporan(){const jw=$$('#analisis textarea').map(t=>t.value.trim());return [
+ 'LAPORAN HASIL BELAJAR - NGEGAS LAB',`Nama: ${prog.nama||'-'}`,`Kelas: ${prog.kelas||'-'}`,`Tanggal: ${tanggal()}`,'',
+ `Prediksi awal: ${ketPrediksi()}`,'','Data pengamatan:',...(data.length?data.map((v,i)=>`${i+1}. V = ${fmt(v)} L, p = ${fmt(P(v))} atm, p×V = ${fmt(v*P(v))}`):['(belum ada data)']),
+ `Tantangan tekanan selesai: ${prog.tantangan}`,'','Jawaban analisis:',...tanya.map((t,i)=>`${i+1}. ${t[0]}\n   Jawaban: ${jw[i]||'(belum dijawab)'} [${statusAnalisis(i,jw[i]||'')}]`),'',
+ `Kuis Teori Kinetik Gas: ${ketKuis(0)}`,`Kuis Hukum Boyle: ${ketKuis(1)}`,`Soal hitung acak benar: ${prog.hitung}`,`Mini game (skor terbaik): ${ketGame()}`,'',
+ `Lencana (${prog.dapat.length}/${LENCANA.length}): ${LENCANA.filter(l=>prog.dapat.includes(l.id)).map(l=>l.ikon+' '+l.nama).join(', ')||'-'}`].join('\n')}
+$('#salin').onclick=async()=>{const t=teksLaporan(),m=$('#salinMsg');
+ try{await navigator.clipboard.writeText(t);m.textContent='✅ Tersalin! Tempel (paste) di WhatsApp, email, atau Google Classroom.'}
+ catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();
+  try{document.execCommand('copy');m.textContent='✅ Tersalin! Tempel (paste) di WhatsApp, email, atau Google Classroom.'}catch(e2){m.textContent='Gagal menyalin otomatis. Pilih teks laporan lalu salin manual.'}ta.remove()}};
+
+// ===== Aplikasi offline (PWA): hanya aktif kalau dibuka lewat http/https, bukan file:// =====
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+// ===== Tiup mikrofon: tiupan mendorong piston turun, saat berhenti piston kembali pelan-pelan =====
+// Suara mikrofon hanya dianalisis di browser ini (kerasnya saja), tidak direkam dan tidak dikirim ke mana pun.
+let mik=null;
+function mikUI(on){const b=$('#mik');b.textContent=on?'⏹️ Matikan mikrofon':'🌬️ Tiup mikrofon';b.setAttribute('aria-pressed',on);$('#tiup').hidden=!on}
+async function mikNyala(){const m=$('#mikMsg');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){m.textContent='Browser ini belum bisa memakai mikrofon. Coba buka lewat Chrome/Edge dengan alamat https.';return}
+ m.textContent='Menunggu izin mikrofon dari browser…';
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);
+  mik={ac,stream,an,buf:new Float32Array(an.fftSize),vAwal:V,rekor:P(V),lantai:.01,t:performance.now()};mikUI(true);
+  m.textContent='Mikrofon aktif. Tiup pelan, lalu kencang. Bisakah kamu membuat tekanannya mencapai 4 atm?';mikLoop()}
+ catch(e){m.textContent=e&&e.name==='NotAllowedError'?'Izin mikrofon ditolak. Kamu bisa mengizinkannya lewat ikon gembok di samping alamat website.':'Mikrofon tidak bisa dipakai di perangkat ini.'}}
+function mikLoop(){if(!mik)return;if(!steps[2].offsetParent){mikMati();return}
+ mik.an.getFloatTimeDomainData(mik.buf);let s=0;for(let i=0;i<mik.buf.length;i++)s+=mik.buf[i]*mik.buf[i];const rms=Math.sqrt(s/mik.buf.length);
+ const now=performance.now(),dts=Math.min(.1,(now-mik.t)/1000);mik.t=now;
+ // ambang menyesuaikan kebisingan ruangan, supaya bicara pelan tidak ikut menggerakkan piston
+ if(rms<mik.lantai*2.5)mik.lantai+=(rms-mik.lantai)*.02;const ambang=Math.max(.035,mik.lantai*3),kuat=Math.max(0,Math.min(1,(rms-ambang)/.2));
+ $('#mikMeter').style.width=Math.min(100,rms/.3*100)+'%';$('#mikMeter').classList.toggle('kuat',kuat>0);
+ if(kuat>0)setV(V-kuat*2.4*dts);else if(V<mik.vAwal-.001)setV(Math.min(mik.vAwal,V+.7*dts));
+ if(P(V)>mik.rekor+.005){mik.rekor=P(V);$('#mikMsg').textContent=`Tekanan tertinggi dari tiupanmu: ${fmt(mik.rekor)} atm${mik.rekor>=3.99?' 💪 Maksimal!':''}`}
+ mik.raf=requestAnimationFrame(mikLoop)}
+function mikMati(){if(!mik)return;cancelAnimationFrame(mik.raf);mik.stream.getTracks().forEach(t=>t.stop());mik.ac.close().catch(()=>{});mik=null;mikUI(false)}
+$('#mik').onclick=()=>mik?mikMati():mikNyala();
+addEventListener('hashchange',mikMati);
+
+// ===== Mini-game: Balon Jangan Meletus (Hukum Boyle: V = p₁V₁ / p) =====
+const BL=[{v1:1,a:2.8,b:3.2,max:4,laju:.5},{v1:1.5,a:3.6,b:4,max:4.6,laju:.6},{v1:.8,a:3,b:3.3,max:3.6,laju:.7},{v1:2,a:4.4,b:4.7,max:5,laju:.8},{v1:1.2,a:4.55,b:4.8,max:5,laju:.95}];
+const kb=$('#kanvasBalon'),cb=kb.getContext('2d');let KB=tajam(kb);addEventListener('resize',()=>{KB=tajam(kb)});
+const udara=Array.from({length:45},()=>({x:Math.random(),y:Math.random(),dx:rnd(-1,1),dy:rnd(-1,1)}));
+let bl={lv:0,p:1,kec:0,tahan:0,skor:0,koreksi:0,letus:0,status:'main',pecah:[],tDesis:0,t:performance.now()};
+const blL=()=>BL[bl.lv],bVol=()=>blL().v1/bl.p,rB=v=>16*v+8;
+function blLevel(lv,baru){bl=Object.assign(bl,{lv,p:1,kec:0,tahan:0,status:'main',pecah:[]});if(baru){bl.koreksi=0;bl.letus=0}
+ const L=blL();$('#bLevel').textContent=`${lv+1}/${BL.length}`;$('#bInfo').innerHTML=`Mulai: V₁ = <b>${fmt(L.v1)} L</b> pada p₁ = <b>1,00 atm</b>. Zona hijau: <b>${fmt(L.a)}–${fmt(L.b)} L</b>. Meletus di atas <b>${fmt(L.max)} L</b>.`;
+ if(bl.letus)$('#bMsg').innerHTML+=` <br>💡 Petunjuk: V = p₁V₁ ÷ p, jadi supaya V ≈ ${fmt((L.a+L.b)/2)} L, tekanannya sekitar <b>${fmt(L.v1/((L.a+L.b)/2))} atm</b>.`;blTampil()}
+function blTampil(){$('#bP').textContent=fmt(bl.p)+' atm';$('#bV').textContent=fmt(bVol())+' L';$('#bSkor').textContent=bl.skor;$('#bTerbaik').textContent=prog.balon}
+function blMainLagi(){bl.skor=0;$('#bMsg').textContent='';blLevel(0,true)}
+function blLetus(){bl.status='letus';bl.letus++;bl.tahan=0;bl.kec=0;suara('dor');const r=rB(bVol());
+ bl.pecah=Array.from({length:18},(_,i)=>{const a=i/18*6.28+rnd(-.2,.2);return{x:180+Math.cos(a)*r,y:140+Math.sin(a)*r*1.1,dx:Math.cos(a)*rnd(2,5),dy:Math.sin(a)*rnd(2,5),r:rnd(.2,6),s:rnd(5,11)}});
+ $('#bMsg').innerHTML=`💥 DOR! Volume balon sudah lebih dari batas ${fmt(blL().max)} L. Tekanan di luar terlalu rendah. Coba lagi!`;
+ setTimeout(()=>{if(bl.status==='letus')blLevel(bl.lv)},1600)}
+function blKunci(e){if(bl.status!=='main')return;const L=blL(),v=bVol(),m=$('#bMsg');
+ if(v<L.a){m.textContent=`Belum cukup: V = ${fmt(v)} L. Sedot udaranya lagi sedikit.`;animasi(e.currentTarget,'goyang');return}
+ if(v>L.b){m.textContent=`Kebesaran: V = ${fmt(v)} L. Tambah sedikit udara supaya balon mengecil.`;animasi(e.currentTarget,'goyang');return}
+ const nilai=Math.max(20,100-15*bl.koreksi-25*bl.letus);bl.skor+=nilai;bl.status='menang';suara('benar');animasi($('.maskot-game'),'lompat');
+ m.innerHTML=`✅ Pas! +${nilai} poin. Cek: p₁V₁ = 1 × ${fmt(L.v1)} = ${fmt(L.v1)}, dan p₂V₂ = ${fmt(bl.p)} × ${fmt(v)} ≈ ${fmt(bl.p*v)}. Sama! (angka dibulatkan)`;
+ if(bl.skor>prog.balon)prog.balon=bl.skor;blTampil();
+ setTimeout(()=>{if(bl.lv<BL.length-1){blLevel(bl.lv+1,true)}else{bl.status='tamat';prog.balonTamat=true;catatSkor('balon',bl.skor,true);suara('fanfare',bl.skor>=400?100:70);pesta();
+  m.innerHTML=`🏆 Semua level tamat! Skor akhir: <b>${bl.skor}</b> dari 500.`;cekLencana();blTampil()}simpan()},2200)}
+function blTahan(arah,el){return{down:e=>{if(bl.status!=='main')return;bl.tahan=arah;if(arah<0)bl.koreksi++;try{if(e.pointerId!==undefined)el.setPointerCapture(e.pointerId)}catch(_){}},up:()=>{if(bl.tahan===arah)bl.tahan=0}}}
+[['#bSedot',1],['#bTambah',-1]].forEach(([s,arah])=>{const el=$(s),h=blTahan(arah,el);el.addEventListener('pointerdown',h.down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,h.up));
+ el.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();h.down(e)}});el.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')h.up()});el.addEventListener('blur',h.up);el.addEventListener('contextmenu',e=>e.preventDefault())});
+$('#bKunci').onclick=blKunci;$('#bUlang').onclick=blMainLagi;
+function blGambar(){const c=cb,now=performance.now(),dts=Math.min(.05,(now-bl.t)/1000);bl.t=now;
+ if(bl.status==='main'){const L=blL();bl.kec+=(bl.tahan*L.laju-bl.kec)*Math.min(1,dts*7);bl.p=Math.min(1.6,Math.max(.12,bl.p*Math.exp(-bl.kec*dts)));
+  if(bl.tahan&&now-bl.tDesis>160){bl.tDesis=now;suara('desis')}if(bVol()>L.max)blLetus();blTampil()}
+ c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,360,300);
+ // tabung kaca
+ c.fillStyle='#eef9ff';c.strokeStyle='#607d8b';c.lineWidth=4;c.beginPath();c.roundRect(20,12,320,276,22);c.fill();c.stroke();
+ c.fillStyle='#607d8b';c.fillRect(150,0,60,14);c.fillStyle='#fff';c.fillRect(30,24,8,90);
+ // partikel udara di sekitar balon: makin sedikit saat tekanan turun
+ const n=Math.round(Math.min(45,bl.p*28)),v=bVol(),r=rB(v);
+ udara.forEach((u,i)=>{u.x+=u.dx*dts*.25;u.y+=u.dy*dts*.25;if(u.x<0||u.x>1)u.dx*=-1;if(u.y<0||u.y>1)u.dy*=-1;u.x=Math.min(1,Math.max(0,u.x));u.y=Math.min(1,Math.max(0,u.y));
+  if(i>=n)return;const px=32+u.x*296,py=24+u.y*252;if(bl.status!=='letus'&&((px-180)/r)**2+((py-140)/(r*1.1))**2<1.1)return;dot(c,px,py,3.5,pestaOn?`hsl(${i*30%360},80%,60%)`:'#8fb3c9')});
+ if(bl.status!=='tamat'){const L=blL();
+  // zona hijau dan batas meletus
+  c.save();c.translate(180,140);c.scale(1,1.1);c.strokeStyle='rgba(29,154,91,.45)';c.lineWidth=Math.max(5,rB(L.b)-rB(L.a));c.beginPath();c.arc(0,0,(rB(L.a)+rB(L.b))/2,0,7);c.stroke();
+  c.setLineDash([6,5]);c.strokeStyle='#d64545';c.lineWidth=2.5/1.05;c.beginPath();c.arc(0,0,rB(L.max),0,7);c.stroke();c.restore()}
+ if(bl.status==='letus'){bl.pecah.forEach(q=>{q.x+=q.dx;q.y+=q.dy;q.dy+=.25;q.r+=.2;c.save();c.translate(q.x,q.y);c.rotate(q.r);c.fillStyle='#e8455a';c.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);c.restore()})}
+ else{// balon + tali
+  const goyang=bl.tahan?Math.sin(now/60)*1.5:0,cy=140;c.strokeStyle='#888';c.lineWidth=1.5;c.beginPath();c.moveTo(180,cy+r*1.1+8);c.quadraticCurveTo(170,cy+r*1.1+60,182,286);c.stroke();
+  const g=c.createRadialGradient(180-r*.35,cy-r*.4,r*.1,180,cy,r*1.15);const rasio=v/blL().max;
+  g.addColorStop(0,'#ffd0d6');g.addColorStop(.5,rasio>.92?'#ff2d4a':'#ff5a6e');g.addColorStop(1,'#c8243b');
+  c.fillStyle=g;c.beginPath();c.ellipse(180+goyang,cy,r,r*1.1,0,0,7);c.fill();c.fillStyle='#c8243b';c.beginPath();c.moveTo(174,cy+r*1.1+9);c.lineTo(186,cy+r*1.1+9);c.lineTo(180,cy+r*1.1-1);c.fill();
+  c.fillStyle='#ffffffaa';c.beginPath();c.ellipse(180-r*.4,cy-r*.45,r*.14,r*.24,-.5,0,7);c.fill();
+  if(rasio>.9&&bl.status==='main'){c.fillStyle='#d64545';c.font='bold 15px sans-serif';c.textAlign='center';c.fillText('⚠️ Hampir meletus!',180,30+14)}}
+ c.fillStyle='#3b2f8f';c.font='bold 14px sans-serif';c.textAlign='left';c.fillText('p = '+fmt(bl.p)+' atm',34,272);c.textAlign='right';c.fillText('V = '+fmt(v)+' L',326,272)}
+(function blLoop(){if(kb.offsetParent)blGambar();else bl.t=performance.now();requestAnimationFrame(blLoop)})();
+blLevel(0,true);
+
+// ===== Arena Mini Game: menu, skor, dan kontrol "tahan" bersama =====
+const mg={aktif:null};
+function ketGame(){return `🎈 ${prog.balon} · 🚪 ${prog.game.pintu} · 🚲 ${prog.game.pompa} · 🫁 ${prog.game.napas} (menang ${prog.menang.length}/4 game)`}
+const skorGame=id=>id==='balon'?prog.balon:prog.game[id]||0;
+function isiHub(){$$('[data-skor]').forEach(el=>{const id=el.dataset.skor,s=skorGame(id);el.textContent=s?`🏅 Terbaik: ${s}${prog.menang.includes(id)?'  ✅ Menang':''}`:'Belum dimainkan'});
+ $$('[data-terbaik]').forEach(el=>el.textContent=skorGame(el.dataset.terbaik))}
+function catatSkor(id,s,menang){if(id==='balon'){if(s>prog.balon)prog.balon=s}else if(s>(prog.game[id]||0))prog.game[id]=s;
+ if(menang&&!prog.menang.includes(id))prog.menang.push(id);isiHub();cekLencana();simpan()}
+function bukaGame(id){mg.aktif=id;$('#hubGame').hidden=!!id;$$('#minigame .game').forEach(g=>g.hidden=g.dataset.game!==id);lepasSemua();isiHub();
+ const tuju=id?$(`#minigame .game[data-game="${id}"]`):$('#minigame');scrollTo(0,Math.max(0,tuju.getBoundingClientRect().top+scrollY-80))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-buka]');if(b)bukaGame(b.dataset.buka);if(e.target.closest('[data-kembali]'))bukaGame(null)});
+const pelepas=[];function lepasSemua(){pelepas.forEach(f=>f())}
+addEventListener('hashchange',lepasSemua);
+// tombol yang ditahan (mouse, sentuh, atau Spasi saat game-nya terbuka)
+function pasangTahan(btn,game,turun,naik){let aktif=false;const d=e=>{if(aktif)return;aktif=true;try{if(e&&e.pointerId!==undefined)btn.setPointerCapture(e.pointerId)}catch(_){}turun()},u=()=>{if(!aktif)return;aktif=false;naik()};
+ btn.addEventListener('pointerdown',d);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,u));btn.addEventListener('blur',u);btn.addEventListener('contextmenu',e=>e.preventDefault());
+ addEventListener('keydown',e=>{if(e.code!=='Space'||mg.aktif!==game||!$('#minigame').classList.contains('on')||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();if(!e.repeat)d()});
+ addEventListener('keyup',e=>{if(e.code==='Space'&&mg.aktif===game){e.preventDefault();u()}});pelepas.push(u)}
+const posKanvas=(cv,e,W,H)=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+function teksTengah(c,t,x,y,uk=22,warna='#3b2f8f'){c.font=`bold ${uk}px sans-serif`;c.textAlign='center';c.lineWidth=5;c.strokeStyle='#fff';c.strokeText(t,x,y);c.fillStyle=warna;c.fillText(t,x,y)}
+
+// ----- Game: Penjaga Pintu Molekul (suhu = energi kinetik rata-rata) -----
+const kp=$('#kanvasPintu'),cpn=kp.getContext('2d');tajam(kp);addEventListener('resize',()=>tajam(kp));
+const PW=560,PH=300,DX=280,G1=80,G2=220,TARGET_SUHU=12;
+let pt={status:'siap',buka:false,mol:[],sisa:90,t:performance.now()};
+const suhuDari=ms=>ms.length?10+ms.reduce((a,m)=>a+m.s*m.s,0)/ms.length*3:null;
+function pintuSuhu(){const ki=pt.mol.filter(m=>m.x<DX),ka=pt.mol.filter(m=>m.x>=DX);return[suhuDari(ki),suhuDari(ka),ki.length,ka.length]}
+function pintuSiap(){pt.mol=Array.from({length:24},(_,i)=>{const s=i%2?rnd(.8,1.4):rnd(3.4,4.2),a=rnd(0,6.28);let x=rnd(15,PW-15);if(Math.abs(x-DX)<20)x+=40;return{x,y:rnd(15,PH-15),vx:Math.cos(a)*s,vy:Math.sin(a)*s,s}});
+ pt.sisa=90;pt.status='siap';pt.buka=false;$('#pMsg').textContent='Klik ▶ Mulai. Waktumu 90 detik.';$('#pMulai').textContent='▶ Mulai';pintuInfo()}
+function pintuInfo(){const [a,b]=pintuSuhu();$('#pKiri').textContent=a===null?'–':Math.round(a)+' °C';$('#pKanan').textContent=b===null?'–':Math.round(b)+' °C';$('#pWaktu').textContent=Math.ceil(pt.sisa)+' s'}
+function pintuSelesai(menang){const [a,b]=pintuSuhu(),beda=b!==null&&a!==null?b-a:0;pt.status='selesai';pt.buka=false;$('#pMulai').textContent='↻ Main lagi';
+ if(menang){const skor=100+Math.round(pt.sisa)*2;suara('fanfare',100);pesta();animasi($('.maskot-game'),'lompat');
+  $('#pMsg').innerHTML=`🏆 Berhasil! Ruang kanan ${Math.round(beda)} °C lebih panas. Skor <b>${skor}</b>. Molekul cepat = energi kinetik besar = suhu tinggi.`;catatSkor('pintu',skor,true)}
+ else{const skor=Math.max(0,Math.round(beda*4));suara('salah');$('#pMsg').innerHTML=`⏰ Waktu habis! Selisih suhunya ${Math.round(beda)} °C (target ${TARGET_SUHU} °C). Skor <b>${skor}</b>. Tips: buka pintu hanya saat molekul merah mendekat dari kiri, atau molekul biru dari kanan.`;catatSkor('pintu',skor,false)}}
+function jedaPintu(){if(pt.status!=='main')return;pt.status='jeda';pt.buka=false;$('#pMulai').textContent='▶ Lanjut';$('#pMsg').textContent='⏸ Permainan dijeda. Klik ▶ Lanjut kalau sudah siap.'}
+$('#pMulai').onclick=()=>{if(pt.status==='main')return jedaPintu();if(pt.status==='selesai')pintuSiap();pt.status='main';pt.t=performance.now();$('#pMsg').textContent='Tahan tombol untuk membuka pintu!';$('#pMulai').textContent='⏸ Jeda'};
+pelepas.push(jedaPintu);
+pasangTahan($('#pBuka'),'pintu',()=>{if(pt.status!=='main')return;pt.buka=true;suara('tab')},()=>{pt.buka=false});
+function warnaSuhu(T){return T===null?'#f2f2f6':`hsl(${Math.max(0,Math.min(220,220-(T-14)/40*220))},75%,92%)`}
+function pintuGambar(){const c=cpn,now=performance.now(),dts=Math.min(.05,(now-pt.t)/1000),f=dts*60;pt.t=now;
+ if(pt.status==='main'){pt.sisa-=dts;pt.mol.forEach(m=>{const ox=m.x;m.x+=m.vx*f;m.y+=m.vy*f;
+   if(m.y<8){m.y=8;m.vy=Math.abs(m.vy)}if(m.y>PH-8){m.y=PH-8;m.vy=-Math.abs(m.vy)}if(m.x<8){m.x=8;m.vx=Math.abs(m.vx)}if(m.x>PW-8){m.x=PW-8;m.vx=-Math.abs(m.vx)}
+   if((ox<DX)!==(m.x<DX)&&!(pt.buka&&m.y>G1+6&&m.y<G2-6)){m.x=2*DX-m.x;m.vx*=-1}});
+  const [a,b,na,nb]=pintuSuhu();pintuInfo();if(na>=4&&nb>=4&&b-a>=TARGET_SUHU)pintuSelesai(true);else if(pt.sisa<=0){pt.sisa=0;pintuSelesai(false)}}
+ c.setTransform(dpr,0,0,dpr,0,0);const [a,b]=pintuSuhu();
+ c.fillStyle=warnaSuhu(a);c.fillRect(0,0,DX,PH);c.fillStyle=warnaSuhu(b);c.fillRect(DX,0,PW-DX,PH);
+ // dinding & pintu
+ c.fillStyle='#607d8b';c.fillRect(DX-5,0,10,G1);c.fillRect(DX-5,G2,10,PH-G2);
+ if(pt.buka){c.fillStyle='#9aa9b3';c.fillRect(DX-5,G1-4,10,6)}else{c.fillStyle='#8d6e63';c.fillRect(DX-4,G1,8,G2-G1);c.fillStyle='#efff12';dot(c,DX,(G1+G2)/2,3,'#efff12')}
+ c.strokeStyle='#607d8b';c.lineWidth=4;c.strokeRect(2,2,PW-4,PH-4);
+ pt.mol.forEach(m=>{const hue=Math.max(0,Math.min(220,220-(m.s-1)/3*220)),col=pestaOn?`hsl(${(m.x+now/5)%360},85%,55%)`:`hsl(${hue},80%,52%)`;
+  c.strokeStyle=col;c.globalAlpha=.35;c.lineWidth=3;c.beginPath();c.moveTo(m.x,m.y);c.lineTo(m.x-m.vx*4,m.y-m.vy*4);c.stroke();c.globalAlpha=1;dot(c,m.x,m.y,7,col)});
+ c.font='bold 15px sans-serif';c.fillStyle='#1d1b3a';c.textAlign='left';c.fillText('🌡️ '+(a===null?'–':Math.round(a)+' °C'),14,26);c.textAlign='right';c.fillText((b===null?'–':Math.round(b)+' °C')+' 🌡️',PW-14,26);
+ if(pt.status==='main'||pt.status==='jeda'){const beda=a!==null&&b!==null?Math.round(b-a):0;teksTengah(c,`Selisih: ${beda} / ${TARGET_SUHU} °C`,PW/2,PH-14,14,beda>=TARGET_SUHU*.7?'#1d9a5b':'#3b2f8f')}
+ if(pt.status==='siap')teksTengah(c,'Klik ▶ Mulai',PW/2,PH/2+8);
+ if(pt.status==='jeda')teksTengah(c,'⏸ JEDA',PW/2,PH/2+12,40);
+ if(pt.buka&&pt.status==='main'){c.font='bold 13px sans-serif';c.textAlign='center';c.fillStyle='#1d9a5b';c.fillText('PINTU TERBUKA',DX,G1-10)}}
+pintuSiap();
+
+// ----- Game: Pompa Ban Sepeda (Hukum Boyle + katup satu arah) -----
+const ko=$('#kanvasPompa'),cpo=ko.getContext('2d');tajam(ko);addEventListener('resize',()=>tajam(ko));
+const OL=[{a:2,b:2.2,pecah:2.9},{a:2.6,b:2.8,pecah:3.3},{a:1.62,b:1.7,pecah:2.3}],VPM=1.5,VT=4,Y0=80,Y1=270;
+const idealPompa=a=>{let p=1,n=0;while(p<a&&n<50){p=(VPM+VT*p)/(VPM*.2+VT);n++}return n};
+let po={lv:0,s:0,np:VPM,pt:1,tekan:false,tarik:null,kali:0,turun:false,status:'main',skor:0,buka:0,t:performance.now()};
+function pompaLevel(lv){Object.assign(po,{lv,s:0,np:VPM,pt:1,kali:0,turun:false,status:'main',tarik:null});const L=OL[lv];
+ $('#oLevel').textContent=`${lv+1}/${OL.length}`;$('#oInfo').innerHTML=`Target tekanan ban: <b>${fmt(L.a)}–${fmt(L.b)} atm</b>. Ban meletus di atas <b>${fmt(L.pecah)} atm</b>.${lv===2?' Level presisi: kamu perlu pompaan setengah!':''}`;pompaInfo()}
+function pompaInfo(){$('#oPompa').textContent=fmt(po.np/(VPM*(1-po.s)))+' atm';$('#oBan').textContent=fmt(po.pt)+' atm';$('#oKali').textContent=po.kali}
+function pompaMainLagi(){po.skor=0;$('#oMsg').textContent='';pompaLevel(0)}
+pasangTahan($('#oTekan'),'pompa',()=>{po.tekan=true},()=>{po.tekan=false});
+ko.addEventListener('pointerdown',e=>{const [x,y]=posKanvas(ko,e,560,300);if(x>40&&x<190&&po.status==='main'){po.tarik=y-(Y0+po.s*(Y1-Y0));try{ko.setPointerCapture(e.pointerId)}catch(_){}}});
+ko.addEventListener('pointermove',e=>{const [x,y]=posKanvas(ko,e,560,300);if(po.tarik!==null)po.s=Math.max(0,Math.min(.8,(y-po.tarik-Y0)/(Y1-Y0)));else ko.style.cursor=x>40&&x<190?'grab':''});
+['pointerup','pointercancel'].forEach(ev=>ko.addEventListener(ev,()=>{po.tarik=null}));pelepas.push(()=>{po.tarik=null});
+$('#oCukup').onclick=e=>{if(po.status!=='main')return;const L=OL[po.lv],m=$('#oMsg');
+ if(po.pt<L.a){m.textContent=`Ban masih kempis: ${fmt(po.pt)} atm. Pompa lagi.`;animasi(e.currentTarget,'goyang');return}
+ if(po.pt>L.b){m.textContent=`Kelebihan: ${fmt(po.pt)} atm. Ups, tidak bisa dikurangi. Ulangi level ini!`;suara('salah');setTimeout(()=>pompaLevel(po.lv),1500);return}
+ const ideal=idealPompa(L.a),nilai=Math.max(30,100-12*Math.max(0,po.kali-ideal));po.skor+=nilai;po.status='menang';suara('benar');animasi($('.maskot-game'),'lompat');
+ m.innerHTML=`✅ Pas! ${po.kali} pompaan (paling hemat: ${ideal}). +${nilai} poin.`;
+ setTimeout(()=>{if(po.lv<OL.length-1)pompaLevel(po.lv+1);else{po.status='tamat';suara('fanfare',po.skor>=250?100:70);pesta();m.innerHTML=`🏆 Semua ban terisi! Skor akhir <b>${po.skor}</b> dari 300.`;catatSkor('pompa',po.skor,true)}},2000)};
+$('#oUlang').onclick=pompaMainLagi;
+function pompaGambar(){const c=cpo,now=performance.now(),dts=Math.min(.05,(now-po.t)/1000);po.t=now;const L=OL[po.lv];
+ if(po.status==='main'){if(po.tarik===null)po.s=po.tekan?Math.min(.8,po.s+1.1*dts):Math.max(0,po.s-1.5*dts);
+  const Vp=VPM*(1-po.s);if(po.np/Vp>po.pt+1e-9){const tot=po.np+po.pt*VT,peq=tot/(Vp+VT);po.np=peq*Vp;po.pt=peq;po.buka=now}
+  if(po.np/Vp<1)po.np=Vp; // katup masuk: udara luar 1 atm mengisi pompa
+  if(po.s>.1&&!po.turun){po.turun=true;po.kali++}if(po.s<.03)po.turun=false;
+  if(po.pt>L.pecah){po.status='letus';suara('dor');$('#oMsg').innerHTML=`💥 DOR! Bannya meletus di ${fmt(po.pt)} atm. Coba lagi dengan lebih hati-hati.`;setTimeout(()=>pompaLevel(po.lv),1700)}
+  if(now-po.buka<60&&now-(po.desis||0)>140){po.desis=now;suara('desis')}pompaInfo()}
+ c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,560,300);c.fillStyle='#f6fcff';c.fillRect(0,0,560,300);
+ const py=Y0+po.s*(Y1-Y0),Vp=VPM*(1-po.s),pp=po.np/Vp,buka=now-po.buka<120;
+ // pompa
+ c.fillStyle='#dff3fb';c.fillRect(72,py,76,Y1-py);for(let i=0;i<16;i++){const u=(i*0.618+now/4000*(i%3+1))%1,v=(i*0.37+now/3000)%1;dot(c,78+u*64,py+6+v*(Y1-py-12),3,'#6aa8c8')}
+ c.strokeStyle='#607d8b';c.lineWidth=4;c.beginPath();c.moveTo(70,Y0-10);c.lineTo(70,Y1);c.lineTo(150,Y1);c.lineTo(150,Y0-10);c.stroke();
+ c.fillStyle='#455a64';c.fillRect(72,py-10,76,10);c.fillRect(105,py-70,10,60);c.fillStyle=po.tarik!==null?'#6f4fe8':'#37474f';c.beginPath();c.roundRect(50,py-82,120,14,7);c.fill();
+ // selang & katup
+ c.strokeStyle='#37474f';c.lineWidth=6;c.beginPath();c.moveTo(150,Y1-12);c.lineTo(300,Y1-12);c.quadraticCurveTo(330,Y1-12,335,232);c.stroke();
+ dot(c,225,Y1-12,9,buka?'#1d9a5b':'#b0bec5');c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle=buka?'#1d9a5b':'#78909c';c.fillText(buka?'KATUP TERBUKA':'katup tertutup',225,Y1+16);
+ // ban
+ const rL=96+Math.min(10,(po.pt-1)*5);c.fillStyle='#263238';c.beginPath();c.arc(400,140,rL,0,7);c.fill();c.fillStyle='#f6fcff';c.beginPath();c.arc(400,140,62,0,7);c.fill();
+ c.strokeStyle='#b0bec5';c.lineWidth=2;for(let i=0;i<12;i++){const a=i/12*6.28;c.beginPath();c.moveTo(400,140);c.lineTo(400+Math.cos(a)*60,140+Math.sin(a)*60);c.stroke()}dot(c,400,140,9,'#90a4ae');
+ c.strokeStyle='#455a64';c.lineWidth=6;c.beginPath();c.arc(400,140,rL-3,0,7);c.stroke();
+ // batang tekanan (1–4 atm)
+ const yb=p=>262-(p-1)/3*222;c.fillStyle='#eceff1';c.fillRect(518,40,22,222);c.fillStyle='rgba(29,154,91,.55)';c.fillRect(518,yb(L.b),22,yb(L.a)-yb(L.b));
+ c.strokeStyle='#d64545';c.lineWidth=2;c.setLineDash([4,3]);c.beginPath();c.moveTo(512,yb(L.pecah));c.lineTo(546,yb(L.pecah));c.stroke();c.setLineDash([]);
+ const panah=(p,w,kiri)=>{const y=yb(Math.min(4,p));c.fillStyle=w;c.beginPath();if(kiri){c.moveTo(516,y);c.lineTo(506,y-6);c.lineTo(506,y+6)}else{c.moveTo(542,y);c.lineTo(552,y-6);c.lineTo(552,y+6)}c.fill()};
+ panah(po.pt,'#263238',true);panah(pp,'#6f4fe8',false);
+ c.font='11px sans-serif';c.fillStyle='#555';c.textAlign='center';c.fillText('4 atm',529,34);c.fillText('1',529,276);
+ c.textAlign='left';c.fillStyle='#6f4fe8';c.font='bold 13px sans-serif';c.fillText('Pompa: '+fmt(pp)+' atm',60,26);c.fillStyle='#263238';c.fillText('Ban: '+fmt(po.pt)+' atm',340,26)}
+pompaLevel(0);
+
+// ----- Game: Napas Paru-paru (diafragma → volume dada → tekanan paru → aliran udara) -----
+const kn=$('#kanvasNapas'),cnp=kn.getContext('2d');tajam(kn);addEventListener('resize',()=>tajam(kn));
+const FASE=[];{let tt=0;[[2,2.2],[3,1.4],[2,.8]].forEach(([k,d])=>{for(let i=0;i<k;i++)[1,0].forEach(st=>{FASE.push({st,a:tt,b:tt+d});tt+=d})})}
+const NAPAS_LAMA=FASE[FASE.length-1].b;
+let np={status:'siap',t:-3,tahan:false,d:0,n:1,benar:0,total:0,fi:-1,fb:0,ft:0,umpan:null,t0:performance.now()};
+const faseDi=t=>FASE.findIndex(f=>t>=f.a&&t<f.b);
+pasangTahan($('#nTarik'),'napas',()=>{np.tahan=true},()=>{np.tahan=false});
+function jedaNapas(){if(np.status!=='main')return;np.status='jeda';$('#nMulai').textContent='▶ Lanjut';$('#nMsg').textContent='⏸ Permainan dijeda. Klik ▶ Lanjut, lalu ada hitungan mundur sebentar.'}
+$('#nMulai').onclick=()=>{if(np.status==='main')return jedaNapas();
+ // lanjut dari jeda: ulangi fase yang terpotong, didahului hitungan mundur 2 detik
+ if(np.status==='jeda'){if(np.t>=0){const i=Math.max(0,faseDi(np.t));np.t=FASE[i].a;np.fi=-1;np.tunda=2}np.status='main'}
+ else Object.assign(np,{status:'main',t:-3,tunda:0,benar:0,total:0,fi:-1,fb:0,ft:0,umpan:null});
+ $('#nMsg').textContent='Bersiap… ikuti panduan di bawah gambar!';$('#nMulai').textContent='⏸ Jeda'};
+pelepas.push(jedaNapas);
+function napasSelesai(){np.status='selesai';const skor=Math.round(np.benar/Math.max(np.total,.01)*100),menang=skor>=70;$('#nMulai').textContent='↻ Main lagi';
+ if(menang){suara('fanfare',skor);pesta();animasi($('.maskot-game'),'lompat')}else suara('salah');
+ $('#nMsg').innerHTML=menang?`🏆 Napasmu teratur! Ketepatan <b>${skor}%</b>. Saat diafragma turun, volume dada membesar, tekanan paru turun, dan udara masuk. Itu Hukum Boyle!`:`Ketepatan <b>${skor}%</b> (perlu 70% untuk menang). Coba lagi, perhatikan kapan panduan berganti.`;catatSkor('napas',skor,menang)}
+function napasGambar(){const c=cnp,now=performance.now(),dts=Math.min(.05,(now-np.t0)/1000);np.t0=now;
+ np.d+=((np.tahan?1:0)-np.d)*Math.min(1,dts*3.5);const Vc=1+.3*np.d;np.n+=(Vc-np.n)*Math.min(1,dts*6);const p=760+(np.n/Vc-1)*30;
+ if(np.status==='main'&&np.tunda>0)np.tunda-=dts;
+ else if(np.status==='main'){np.t+=dts;const i=faseDi(np.t);
+  if(np.t>=0&&i>=0){const F=FASE[i];if(i!==np.fi){if(np.fi>=0){const r=np.fb/Math.max(np.ft,.01);np.umpan={s:r>.8?'Pas! ✨':r>.5?'Hampir!':'Ups!',w:r>.8?'#1d9a5b':r>.5?'#e88a1a':'#d64545',t:now}}np.fi=i;np.fb=0;np.ft=0;suara('tik',F.st?880:520);const nm=$('#nMsg');if(nm.textContent.startsWith('Bersiap'))nm.textContent='Tahan tombol saat TARIK, lepas saat HEMBUS.'}
+   const prev=FASE[i-1],ok=np.tahan===!!F.st||(np.t-F.a<.25&&prev&&np.tahan===!!prev.st);np.total+=dts;np.ft+=dts;if(ok){np.benar+=dts;np.fb+=dts}}
+  if(np.t>=NAPAS_LAMA)napasSelesai()}
+ $('#nP').textContent=String(p.toFixed(1)).replace('.',',')+' mmHg';$('#nAkurasi').textContent=np.total?Math.round(np.benar/np.total*100)+'%':'–';$('#nWaktu').textContent=np.status==='main'||np.status==='jeda'?Math.max(0,Math.ceil(NAPAS_LAMA-Math.max(0,np.t)))+' s':'–';
+ c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,560,320);c.fillStyle='#fff6f4';c.fillRect(0,0,560,320);
+ // rongga dada, paru-paru, trakea, diafragma
+ const d=np.d,sc=.78+(np.n-1)*1.15;c.strokeStyle='#d7c4b0';c.lineWidth=5;c.beginPath();c.roundRect(40-d*6,48,220+d*12,165+d*22,40);c.stroke();
+ c.lineWidth=3;for(let k=0;k<5;k++){const y=78+k*28;c.beginPath();c.moveTo(48-d*6,y);c.quadraticCurveTo(150,y+16,252+d*6,y);c.stroke()}
+ c.strokeStyle='#e9a6b2';c.lineWidth=12;c.lineCap='round';c.beginPath();c.moveTo(150,8);c.lineTo(150,78);c.moveTo(150,78);c.lineTo(118,100);c.moveTo(150,78);c.lineTo(182,100);c.stroke();
+ [[106,128],[194,128]].forEach(([x,y])=>{const g=c.createRadialGradient(x-10,y-20,5,x,y,70*sc);g.addColorStop(0,'#ffd3da');g.addColorStop(1,'#f0788e');c.fillStyle=g;c.beginPath();c.ellipse(x,y+(sc-.78)*20,44*sc,66*sc,0,0,7);c.fill()});
+ const tepi=205+d*24,puncak=168+d*36;c.fillStyle='#d9705a';c.beginPath();c.moveTo(36,tepi);c.quadraticCurveTo(150,puncak-(tepi-puncak)*.6,264,tepi);c.lineTo(264,tepi+12);c.quadraticCurveTo(150,puncak-(tepi-puncak)*.6+12,36,tepi+12);c.fill();
+ c.font='bold 11px sans-serif';c.fillStyle='#8a3b2c';c.textAlign='center';c.fillText('DIAFRAGMA',150,tepi+28);
+ // aliran udara di trakea
+ const arah=p<759.7?1:p>760.3?-1:0;if(arah)for(let k=0;k<4;k++){const u=((now/600*arah+k/4)%1+1)%1;dot(c,150,8+u*70,4,'#5aa9e6')}
+ // info tekanan
+ c.textAlign='left';c.fillStyle='#3b2f8f';c.font='bold 15px sans-serif';c.fillText('Tekanan di paru-paru',300,52);c.font='bold 30px sans-serif';c.fillText(p.toFixed(1).replace('.',',')+' mmHg',300,88);
+ c.font='14px sans-serif';c.fillStyle='#555';c.fillText('Udara luar: 760,0 mmHg',300,112);c.fillText(`Volume rongga dada: ${(4.5*Vc).toFixed(1).replace('.',',')} L`,300,134);
+ c.font='bold 17px sans-serif';c.fillStyle=arah>0?'#2f6fd8':arah<0?'#e88a1a':'#777';c.fillText(arah>0?'⬇ Udara MASUK (inspirasi)':arah<0?'⬆ Udara KELUAR (ekspirasi)':'= Seimbang',300,170);
+ c.font='13px sans-serif';c.fillStyle='#555';c.fillText(np.tahan?'Diafragma berkontraksi (turun)':'Diafragma relaksasi (naik)',300,194);
+ // panduan ritme
+ const PX=86.7,x0=20,kepala=150,tt=Math.max(-3,np.t);c.fillStyle='#ffffff';c.strokeStyle='#e0d6f5';c.lineWidth=2;c.beginPath();c.roundRect(10,246,540,66,14);c.fill();c.stroke();
+ c.save();c.beginPath();c.rect(12,248,536,62);c.clip();
+ FASE.forEach(F=>{const xa=kepala+(F.a-tt)*PX,xb=kepala+(F.b-tt)*PX;if(xb<12||xa>548)return;c.fillStyle=F.st?'#2f6fd8':'#e88a1a';const y=F.st?256:282,h=F.st?44:22;c.beginPath();c.roundRect(xa+1,y,xb-xa-2,h,6);c.fill();
+  if(xb-xa>46){c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(F.st?'TARIK':'HEMBUS',(xa+xb)/2,y+h/2+4)}});c.restore();
+ c.strokeStyle='#1d1b3a';c.lineWidth=3;c.beginPath();c.moveTo(kepala,242);c.lineTo(kepala,316);c.stroke();dot(c,kepala,242,7,np.tahan?'#2f6fd8':'#e88a1a');
+ if(np.status==='main'&&np.tunda>0)teksTengah(c,String(Math.ceil(np.tunda)),280,150,64);
+ else if(np.status==='main'&&np.t<0)teksTengah(c,String(Math.ceil(-np.t)),280,150,64);
+ if(np.status==='siap')teksTengah(c,'Klik ▶ Mulai',420,230,18);
+ if(np.status==='jeda')teksTengah(c,'⏸ JEDA',280,150,44);
+ if(np.umpan&&now-np.umpan.t<700)teksTengah(c,np.umpan.s,kepala,236-(now-np.umpan.t)/40,18,np.umpan.w)}
+
+// satu loop untuk semua game: hanya yang terlihat yang digambar
+(function loopGame(){const now=performance.now();if(kp.offsetParent)pintuGambar();else pt.t=now;if(ko.offsetParent)pompaGambar();else po.t=now;if(kn.offsetParent)napasGambar();else np.t0=now;requestAnimationFrame(loopGame)})();
+isiHub();
+
+// ===== Easter egg: klik maskot 10 kali dengan cepat → PESTA MOLEKUL =====
+let klikMaskot=[];
+document.addEventListener('click',e=>{const m=e.target.closest('.m1,.m2');if(!m)return;const t=Date.now();klikMaskot=klikMaskot.filter(x=>t-x<4000);klikMaskot.push(t);
+ suara('boing',1+klikMaskot.length*.07);animasi(m,'lompat');if(klikMaskot.length>=10){klikMaskot=[];mulaiPesta()}});
+function mulaiPesta(){if(pestaOn)return;pestaOn=true;document.body.classList.add('pesta-maskot');suara('pesta');pesta();setTimeout(pesta,1500);setTimeout(pesta,3000);
+ toast('🕺 Kamu menemukan rahasia: <b>PESTA MOLEKUL!</b>');if(!prog.rahasia){prog.rahasia=true;setTimeout(()=>cekLencana(),3400)}
+ setTimeout(()=>{pestaOn=false;document.body.classList.remove('pesta-maskot')},10000)}
+
+// ===== Ekspor data pengamatan (CSV untuk Excel) dan grafik (PNG) =====
+function unduh(nama,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const namaFile=s=>(prog.nama||'ngegas-lab').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+s;
+function cekAdaData(e){if(data.length)return true;$('#unduhMsg').textContent='Belum ada data. Catat dulu beberapa pengamatan, ya.';animasi(e.currentTarget,'goyang');return false}
+$('#unduhCSV').onclick=e=>{if(!cekAdaData(e))return;
+ const baris=[['NgeGas Lab - Data Pengamatan Hukum Boyle'],['Nama',prog.nama||'-'],['Kelas',prog.kelas||'-'],['Tanggal',tanggal()],[],['No','Volume (L)','Tekanan (atm)','p x V (atm.L)','1/V (1/L)'],...data.map((v,i)=>[i+1,fmt(v),fmt(P(v)),fmt(v*P(v)),fmt(1/v)])];
+ unduh(namaFile('data-boyle.csv'),new Blob(['sep=;\r\n'+baris.map(r=>r.map(x=>/[;"\n]/.test(String(x))?'"'+String(x).replace(/"/g,'""')+'"':x).join(';')).join('\r\n')],{type:'text/csv'}));
+ $('#unduhMsg').textContent='✅ File CSV diunduh. Buka dengan Excel atau Google Sheets.'};
+$('#unduhPNG').onclick=async e=>{if(!cekAdaData(e))return;const svg=$('#grafik'),kl=svg.cloneNode(true),asli=[...svg.querySelectorAll('*')],baru=[...kl.querySelectorAll('*')];
+ asli.forEach((el,i)=>{const cs=getComputedStyle(el);['fill','stroke','stroke-width','stroke-dasharray','opacity','font-size','font-weight','text-anchor'].forEach(p=>baru[i].style.setProperty(p,cs.getPropertyValue(p)));baru[i].style.fontFamily='sans-serif';baru[i].style.animation='none'});
+ kl.querySelector('#kini')?.remove();kl.setAttribute('xmlns','http://www.w3.org/2000/svg');kl.setAttribute('width','320');kl.setAttribute('height','240');
+ try{const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(kl)],{type:'image/svg+xml'})),img=new Image();img.src=url;await img.decode();
+  const sk=3,cv=document.createElement('canvas');cv.width=340*sk;cv.height=300*sk;const c=cv.getContext('2d');c.scale(sk,sk);c.fillStyle='#fff';c.fillRect(0,0,340,300);
+  c.fillStyle='#3b2f8f';c.textAlign='center';c.font='bold 15px sans-serif';c.fillText(modeGrafik==='pinv'?'Grafik tekanan (p) terhadap 1/V':'Grafik tekanan (p) terhadap volume (V)',170,22);
+  c.fillStyle='#777';c.font='10px sans-serif';c.fillText(`${prog.nama?prog.nama+' · ':''}${tanggal()} · NgeGas Lab`,170,38);c.drawImage(img,10,50,320,240);URL.revokeObjectURL(url);
+  cv.toBlob(b=>{if(!b)throw 0;unduh(namaFile(modeGrafik==='pinv'?'grafik-p-1V.png':'grafik-p-V.png'),b);$('#unduhMsg').textContent='✅ Gambar grafik diunduh.'},'image/png')}
+ catch(err){$('#unduhMsg').textContent='Browser ini tidak bisa membuat gambar grafik. Coba Chrome/Edge, atau screenshot grafiknya.'}};
+
+cekLencana(true);
+
+// ===== Progres belajar: centang di menu + ringkasan di beranda =====
+const BAGIAN=[['tujuan','Tujuan Pembelajaran'],['materi','Materi'],['prosedur','Prosedur Simulasi'],['simulasi','Simulasi'],['latihan','Latihan Soal'],['rangkuman','Rangkuman']];
+const beres=id=>id==='simulasi'?maks>=5:id==='latihan'?st.every(s=>s.done):prog.lihat.includes(id);
+function catatKunjungan(){const id=location.hash.slice(1);if(['tujuan','materi','prosedur','rangkuman'].includes(id)&&!prog.lihat.includes(id)){prog.lihat.push(id);simpan()}tampilProgres()}
+function tampilProgres(){const ok=BAGIAN.filter(([id])=>beres(id)),n=ok.length,b=$('#progresHome');
+ $$('#nav a').forEach(a=>{const id=a.hash.slice(1);a.classList.toggle('beres',BAGIAN.some(([x])=>x===id)&&beres(id))});
+ if(!n){b.hidden=true;return}const lanjut=BAGIAN.find(([id])=>!beres(id));b.hidden=false;
+ b.innerHTML=`📍 Progres belajarmu: <b>${n}/${BAGIAN.length}</b> bagian<span class="bar"><i style="width:${n/BAGIAN.length*100}%"></i></span>${lanjut?`Lanjutkan: <a href="#${lanjut[0]}">${lanjut[1]} →</a>`:'🎉 Semua bagian sudah selesai!'}`}
+addEventListener('hashchange',catatKunjungan);document.addEventListener('click',()=>setTimeout(tampilProgres,60));catatKunjungan();
+
+// ===== Latar hidup: gelembung & cahaya parallax, berhenti kalau "kurangi gerakan" aktif =====
+const mqGerak=matchMedia('(prefers-reduced-motion: reduce)');
+const latarDiam=()=>mqGerak.matches||!aset.gerak;
+function terapkanLatar(){document.documentElement.classList.toggle('latar-diam',latarDiam());geserLapis()}
+const lapis=$('#lapis'),WARNA_BL=['#ffffff','#c9b8ff','#9ef7ff','#f4ff9a','#b5d1ff'],bitLapis=[];
+for(let i=0;i<18;i++){const blob=i<6,k=blob?.12+Math.random()*.18:.25+Math.random()*.55,s=blob?220+Math.random()*260:14+k*58,el=document.createElement('i');
+ el.className=blob?'bl':'gb';el.style.width=el.style.height=s+'px';el.style.left=(blob?Math.random()*100:(Math.random()<.5?2+Math.random()*11:87+Math.random()*11))+'%';el.style.marginLeft=-s/2+'px';el.style.opacity=blob?1:.45+k*.6;
+ el.innerHTML=`<b style="--d:${7+Math.random()*9}s;--c:${WARNA_BL[i%WARNA_BL.length]};animation-delay:${-Math.random()*9}s"></b>`;lapis.append(el);bitLapis.push({el,k,y:Math.random()*innerHeight,f:Math.random()*6})}
+let mx=0,my=0,jadwalLapis=false;
+function geserLapis(){if(jadwalLapis)return;jadwalLapis=true;requestAnimationFrame(()=>{jadwalLapis=false;if(latarDiam())return;const sy=scrollY,H=innerHeight+300;
+ bitLapis.forEach(o=>{const y=((o.y-sy*o.k*1.4)%H+H)%H-150,x=Math.sin(sy/700+o.f)*(o.el.className==='gb'?14:40)*o.k+mx*o.k*(o.el.className==='gb'?10:30);o.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`})})}
+addEventListener('scroll',geserLapis,{passive:true});addEventListener('resize',geserLapis);
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;geserLapis();gerakMaskot()},{passive:true});
+mqGerak.addEventListener?.('change',terapkanLatar);panelS.addEventListener('change',e=>{if(e.target.dataset.a==='gerak')terapkanLatar()});terapkanLatar();
+
+// ===== Beranda: huruf judul mengembang, maskot melirik kursor =====
+{const h=$('#home .ttl.big');h.innerHTML=[...h.textContent].map((c,i)=>c===' '?' ':`<span class="huruf" aria-hidden="true" style="--i:${i}">${c}</span>`).join('');
+ const main=()=>{h.classList.remove('main');void h.offsetWidth;h.classList.add('main')};addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#home')main()});main()}
+function gerakMaskot(){if(latarDiam()||!$('#home').classList.contains('on'))return;$$('#home .deco.m1,#home .deco.m2').forEach((m,i)=>{m.style.translate=`${(mx*(i?-26:26)).toFixed(1)}px ${(my*18).toFixed(1)}px`})}
+
+</script>
+</body>
+</html>
